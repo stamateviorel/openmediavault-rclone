@@ -28,7 +28,7 @@ WeTTY), like the core OneDrive plugin does: most providers need a browser login.
 
 | piece | where |
 |---|---|
-| jobs | config database `conf.service.rclone.job` (`/config/services/rclone/jobs/job`) |
+| jobs | config database `conf.service.rclone.job` (`/config/services/rclone/jobs/item`) |
 | units | salt state `omv-salt deploy run rclone` renders `/etc/systemd/system/openmediavault-rclone-<uuid>.{service,timer}` (`Type=oneshot`, `Nice=10`, idle I/O) |
 | runner | `/usr/sbin/omv-rclone-run <uuid>` reads `/var/lib/openmediavault/rclone/jobs/<uuid>.json`, runs rclone with an argument list (no shell), writes `/var/lib/openmediavault/rclone/status/<uuid>.json` |
 | logs | `/var/log/openmediavault-rclone/<uuid>.log` (rclone's own log), `jobs.log` (one line per run); logrotate weekly / 50 MB, 8 kept |
@@ -63,16 +63,13 @@ apt install ./openmediavault-rclone_*_all.deb
 
 The OpenMediaVault 7 version is on branch `7.x`.
 
-## Local only: not in any repository (decided 06/12/2026)
+## Status
 
-This package exists only here and as an installed .deb on the NAS. No apt
-repository carries it, so **no OpenMediaVault update will ever update it**.
-Contributing it to the openmediavault core was prepared and then dropped
-on the owner's decision (issue openmediavault/openmediavault#2355, closed
-"not planned"; the omv-extras maintainer pointed out that most users want
-encrypted backups, not plain files on the remote). Do not propose it
-upstream again. `docs/upstream-pr.md` and `scripts/export-upstream.sh` are
-kept only as a record.
+Not in an apt repository yet: build the package as above and install the
+.deb. Because no repository carries it, an OpenMediaVault update does not
+update it; see the next section. (Contributing it to the openmediavault core
+was discussed in openmediavault/openmediavault#2355; `docs/upstream-pr.md`
+and `scripts/export-upstream.sh` are the record of that attempt.)
 
 ## Upgrading OpenMediaVault on a system that runs this plugin
 
@@ -88,7 +85,7 @@ After a point release (8.x to 8.y):
 
 - `dpkg -l openmediavault-rclone`, Services > Rclone loads,
   `systemctl list-timers 'openmediavault-rclone-*'` shows every enabled job,
-  `sudo ./tests/run-all.sh` on the NAS passes, Run now ends in `success`.
+  `sudo ./tests/run-all.sh` passes on the system, Run now ends in `success`.
 
 After a release upgrade (8 to 9, Debian 13 to 14):
 
@@ -97,11 +94,9 @@ After a release upgrade (8 to 9, Debian 13 to 14):
    salt and debian/ conventions.
 2. Version `9.0.0-1`, `Depends: openmediavault (>= 9...)`, build in a
    container of the new Debian release, run `./tests/run-all.sh`.
-3. Install the new .deb on the NAS, apply only this module
+3. Install the new .deb, apply only this module
    (`omv-salt deploy run rclone`, never a global deploy), then the checks
    above. The jobs come back from the config database.
-4. Never re-enable the old hand-made `rclone-sync.timer` on the NAS while a
-   plugin job runs the same sync.
 
 ## Tests
 

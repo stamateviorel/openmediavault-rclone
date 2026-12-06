@@ -10,18 +10,15 @@ without review, and that includes AI-written PR texts and replies the author
 did not check. The texts below are DRAFTS: read the code, rewrite them in
 your own words, and only then send them.
 
-## Status: DROPPED (06/12/2026), kept as a record
+## Status: core contribution dropped (06/12/2026), kept as a record
 
 - Issue https://github.com/openmediavault/openmediavault/issues/2355 was
-  opened, answered by ryecoaaron (omv-extras): restic and remotemount cover
-  rclone for most users, who want encrypted backups rather than plain files.
-  The owner decided not to go for core; the issue was closed "not planned".
-- The PR was never pushed or opened. The fork stamateviorel/openmediavault
-  is to be deleted; the local clone `/home/server/openmediavault-upstream`
-  keeps branch `rclone-plugin` (signed-off export commit) with only the
-  `upstream` remote.
-- The plugin stays local: see README "Local only". Do not propose it
-  upstream again.
+  opened and closed "not planned": ryecoaaron (omv-extras) noted that the
+  restic and remotemount plugins already cover rclone for most users, who
+  want encrypted backups rather than plain files on the remote. He then
+  asked to see the code, so the plugin was published as its own repository
+  (https://github.com/stamateviorel/openmediavault-rclone).
+- The core PR was never opened.
 
 ## Steps
 
