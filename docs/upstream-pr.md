@@ -109,9 +109,10 @@ Tests (not installed): `tests/test_runner.py`, 16 tests that run the runner
 against a fake rclone (success, failure, stop, time limit, refused options,
 unmounted source); `tests/test-rpc.sh`, 23 live checks of the RPC
 validation; `tests/run-all.sh` runs them with PHP/JSON/YAML/shell/.pot
-checks. Tested on OMV 8.8.3 with a Google Drive remote: install, upgrade,
-remove, purge, reinstall, Run now of a real 31,287-file job, Stop, a failing
-remote, light and dark theme.
+checks. Tested on OMV 8.8.3 with a Google Drive remote: install, upgrades,
+remove and reinstall, Run now of a real 31,287-file job, light and dark
+theme; earlier on OMV 7.7: purge, Stop, a failing remote and the
+unmounted-source guard.
 
 Fixes: #N
 
