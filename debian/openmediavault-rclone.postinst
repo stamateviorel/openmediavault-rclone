@@ -13,17 +13,17 @@ case "$1" in
 		omv-confdbadm create "conf.service.rclone"
 		if [ -n "$2" ]; then
 			omv-confdbadm migrate "conf.service.rclone" "${2}"
+			# The units are generated: apply them again from the new
+			# templates.
+			omv_module_set_dirty rclone
 		fi
-
-		# Only this plugin's own state, never a global deploy.
-		omv-salt deploy run rclone || :
 	;;
 
 	abort-upgrade|abort-remove|abort-deconfigure)
 	;;
 
 	*)
-		echo "postinst called with unknown argument" >&2
+		echo "postinst called with unknown argument '$1'" >&2
 		exit 1
 	;;
 esac
