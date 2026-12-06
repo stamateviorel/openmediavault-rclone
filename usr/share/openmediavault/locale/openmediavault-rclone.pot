@@ -16,10 +16,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#, php-format
-msgid "1st of the month at %s"
-msgstr ""
-
 msgid "A disabled job is never started by its schedule; Run now still works."
 msgstr ""
 
@@ -66,10 +62,6 @@ msgid "Custom (systemd calendar expression)"
 msgstr ""
 
 msgid "Daily"
-msgstr ""
-
-#, php-format
-msgid "Daily at %s"
 msgstr ""
 
 msgid "Date & Time"
@@ -120,15 +112,7 @@ msgstr ""
 msgid "Hourly"
 msgstr ""
 
-#, php-format
-msgid "Hourly at :%s"
-msgstr ""
-
 msgid "Interrupted"
-msgstr ""
-
-#, php-format
-msgid "Invalid schedule '%s': %s"
 msgstr ""
 
 msgid "Job"
@@ -156,10 +140,6 @@ msgid "Message"
 msgstr ""
 
 msgid "Mode"
-msgstr ""
-
-#, php-format
-msgid "Mondays at %s"
 msgstr ""
 
 msgid "Monthly (on the 1st)"
@@ -270,22 +250,6 @@ msgstr ""
 msgid "The job is being stopped."
 msgstr ""
 
-#, php-format
-msgid "The option %s is not allowed: the plugin sets it itself or it changes the log."
-msgstr ""
-
-#, php-format
-msgid "The remote '%s' does not exist in %s."
-msgstr ""
-
-#, php-format
-msgid "The remote '%s' does not exist."
-msgstr ""
-
-#, php-format
-msgid "The schedule '%s' never runs again."
-msgstr ""
-
 msgid "The sub-folder may not contain '..'."
 msgstr ""
 
@@ -314,10 +278,6 @@ msgid "Use --fast-list"
 msgstr ""
 
 msgid "Use HH:MM, for example 05:00."
-msgstr ""
-
-#, php-format
-msgid "Use the long form of %s (for example --max-depth=-1 instead of a separate value starting with '-')."
 msgstr ""
 
 msgid "Weekly (Mondays)"

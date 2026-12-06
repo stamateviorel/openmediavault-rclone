@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of openmediavault-rclone.
  *
@@ -17,13 +18,17 @@ require_once("openmediavault/globals.inc");
 // "2026-12-06 10:00:00 [job name] success copied=3 deleted=0 errors=0 ..."
 \OMV\System\LogFileSpec::registerSpecification("rclone", [
     "filename" => "jobs.log",
-    "filepath" => \OMV\Environment::get("OMV_RCLONE_LOG_DIR",
-        "/var/log/openmediavault-rclone") . "/jobs.log",
+    "filepath" => \OMV\Environment::get(
+        "OMV_RCLONE_LOG_DIR",
+        "/var/log/openmediavault-rclone"
+    ) . "/jobs.log",
     "regex" => "/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) \[(.*)\] (\S+) (.*)$/",
     "columns" => [
         "ts" => [
             "index" => 1,
-            "func" => function ($v) { return strpdate($v, "Y-m-d H:i:s"); }
+            "func" => function ($v) {
+                return strpdate($v, "Y-m-d H:i:s");
+            }
         ],
         "date" => [
             "index" => 1,

@@ -15,10 +15,16 @@ data:
     - '_("Next run")'
     - '_("never")'
     - '_("not scheduled")'
+    - '_("Success")'
+    - '_("Failed")'
+    - '_("Running")'
+    - '_("Stopped")'
+    - '_("Interrupted")'
+    - '_("Never run")'
   grid:
     item:
       content: '{{ name }}'
-      tooltip: '{{ "Last run" | translate }}: {{ laststarttext or ("never" | translate) }} ({{ resulttext }}) · {{ "Next run" | translate }}: {{ nextruntext or ("not scheduled" | translate) }}'
+      tooltip: '{{ "Last run" | translate }}: {{ laststarttext or ("never" | translate) }} ({% if result == "success" %}{{ "Success" | translate }}{% elif result == "failed" %}{{ "Failed" | translate }}{% elif result == "running" %}{{ "Running" | translate }}{% elif result == "stopped" %}{{ "Stopped" | translate }}{% elif result == "interrupted" %}{{ "Interrupted" | translate }}{% else %}{{ "Never run" | translate }}{% endif %}) · {{ "Next run" | translate }}: {{ nextruntext or ("not scheduled" | translate) }}'
       class: 'omv-text-center omv-text-nowrap {% if result == "success" %}omv-background-color-pair-success{% elif result == "running" %}omv-background-color-pair-info{% elif result == "never" %}omv-background-color-pair-gray{% elif result == "stopped" %}omv-background-color-pair-warning{% else %}omv-background-color-pair-error{% endif %}'
       contentClass: 'omv-text-truncate'
       url: '/services/rclone/jobs'

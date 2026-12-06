@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of openmediavault-rclone.
  *
@@ -38,7 +39,7 @@ class OMVModuleRclone extends \OMV\Engine\Module\ServiceAbstract implements
     final public function onSharedFolder($type, $path, $object)
     {
         $db = \OMV\Config\Database::getInstance();
-        if (TRUE === $db->exists("conf.service.rclone.job", [
+        if (true === $db->exists("conf.service.rclone.job", [
             "operator" => "stringEquals",
             "arg0" => "sharedfolderref",
             "arg1" => $object['uuid']

@@ -43,9 +43,14 @@ data:
         sortable: true
         hidden: true
       - name: '_("Schedule")'
-        prop: scheduletext
+        prop: schedule
         flexGrow: 2
         sortable: false
+        cellTemplateName: template
+        # The preset names are the job form's strings, so they are
+        # translated already; the backend only adds the time.
+        cellTemplateConfig: '{% if schedule == "hourly" %}{{ "Hourly" | translate }}{% elif schedule == "daily" %}{{ "Daily" | translate }}{% elif schedule == "weekly" %}{{ "Weekly (Mondays)" | translate }}{% elif schedule == "monthly" %}{{ "Monthly (on the 1st)" | translate }}{% else %}{{ oncalendar }}{% endif %} {{ scheduletime }}'
+
       - name: '_("Result")'
         prop: result
         flexGrow: 2
