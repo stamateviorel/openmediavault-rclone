@@ -1,0 +1,287 @@
+#!/usr/bin/python3 -I
+#
+# This file is part of openmediavault-rclone.
+#
+# @license   https://www.gnu.org/licenses/gpl.html GPL Version 3
+# @copyright Copyright (c) 2026 openmediavault-rclone contributors
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# any later version.
+"""Run one rclone job and record its result.
+
+Started by openmediavault-rclone-<uuid>.service. Reads the job file the salt
+state rendered (/var/lib/openmediavault/rclone/jobs/<uuid>.json), runs rclone
+with an argument list (never a shell), appends to the job's own log and writes
+a status file the web UI reads, so no page load ever contacts the remote.
+
+The counts in the status file come from the part of the log this run wrote:
+the log size is taken before rclone starts and only what follows is parsed.
+"""
+
+import datetime
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+
+STATE_DIR = os.environ.get('OMV_RCLONE_STATE_DIR', '/var/lib/openmediavault/rclone')
+SUMMARY_LOG = os.path.join(
+    os.environ.get('OMV_RCLONE_LOG_DIR', '/var/log/openmediavault-rclone'), 'jobs.log')
+RCLONE = '/usr/bin/rclone'
+UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+
+# rclone's own options this plugin sets; extra args may not override them.
+RESERVED = ('--config', '--log-file', '--log-level', '--exclude-from', '--bwlimit',
+            '--fast-list', '-v', '-vv', '-q', '--verbose', '--quiet', '--use-json-log',
+            '--stats-one-line', '--dry-run', '-n', '--interactive', '-i')
+
+UNITS = {'B': 1, 'KiB': 1024, 'MiB': 1024 ** 2, 'GiB': 1024 ** 3, 'TiB': 1024 ** 4,
+         'PiB': 1024 ** 5, 'k': 1024, 'Ki': 1024, 'M': 1024 ** 2, 'Mi': 1024 ** 2,
+         'G': 1024 ** 3, 'Gi': 1024 ** 3, 'T': 1024 ** 4, 'Ti': 1024 ** 4,
+         'KB': 1000, 'MB': 1000 ** 2, 'GB': 1000 ** 3, 'TB': 1000 ** 4}
+
+LINE_RE = re.compile(r'^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} (\w+)\s*: (.*)$')
+BYTES_RE = re.compile(r'^Transferred:\s+([\d.]+)\s*(\w+)\s*/\s*[\d.]+\s*\w+,')
+FILES_RE = re.compile(r'^Transferred:\s+(\d+)\s*/\s*(\d+),')
+ERRORS_RE = re.compile(r'^Errors:\s+(\d+)')
+CHECKS_RE = re.compile(r'^Checks:\s+(\d+)\s*/')
+DELETED_RE = re.compile(r'^Deleted:\s+(\d+) \(files\)')
+
+
+def now():
+    return int(time.time())
+
+
+def write_json(path, data):
+    tmp = path + '.tmp'
+    with open(tmp, 'w') as f:
+        json.dump(data, f)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def read_json(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def log_line(path, text):
+    stamp = datetime.datetime.now().strftime('%Y/%m/%d %H:%M:%S')
+    with open(path, 'a') as f:
+        for line in text.splitlines():
+            f.write('%s %-6s: %s\n' % (stamp, 'NOTICE', line))
+
+
+def summary(job, result, status):
+    stamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    name = (job.get('comment') or job['uuid']).replace('\n', ' ')
+    line = '%s [%s] %s copied=%s deleted=%s errors=%s bytes=%s duration=%ss exit=%s\n' % (
+        stamp, name, result, status.get('copied', 0), status.get('deleted', 0),
+        status.get('errors', 0), status.get('bytes', 0), status.get('duration', 0),
+        status.get('exitcode'))
+    try:
+        with open(SUMMARY_LOG, 'a') as f:
+            f.write(line)
+    except OSError:
+        pass
+
+
+def is_mounted(path):
+    """True when `path` is itself a mount point (an unmounted disk leaves an empty dir)."""
+    path = os.path.realpath(path)
+    return os.path.isdir(path) and os.path.ismount(path)
+
+
+def parse_segment(logfile, offset):
+    """Counts from the part of the log written by this run."""
+    counts = {'copied': 0, 'deleted': 0, 'errors': 0, 'bytes': 0, 'checks': 0,
+              'transferred': 0, 'lasterror': ''}
+    stats = {}
+    try:
+        size = os.path.getsize(logfile)
+        if size < offset:  # rotated (copytruncate) during the run
+            offset = 0
+        with open(logfile, 'r', errors='replace') as f:
+            f.seek(offset)
+            for raw in f:
+                line = raw.rstrip('\n')
+                m = LINE_RE.match(line)
+                if m:
+                    level, msg = m.group(1), m.group(2)
+                    if level == 'ERROR':
+                        counts['errors'] += 1
+                        counts['lasterror'] = msg[:500]
+                    if ': Copied (' in msg:
+                        counts['copied'] += 1
+                    elif msg.endswith(': Deleted'):
+                        counts['deleted'] += 1
+                    continue
+                # Lines of rclone's stats block (no timestamp).
+                line = line.strip()
+                for key, rx in (('bytes', BYTES_RE), ('transferred', FILES_RE),
+                                ('errors', ERRORS_RE), ('checks', CHECKS_RE),
+                                ('deleted', DELETED_RE)):
+                    sm = rx.match(line)
+                    if sm:
+                        if key == 'bytes':
+                            stats[key] = int(float(sm.group(1)) * UNITS.get(sm.group(2), 1))
+                        else:
+                            stats[key] = int(sm.group(1))
+                        break
+    except OSError:
+        return counts
+    # The final stats block is the most exact source; per-line counts fill in.
+    counts['bytes'] = stats.get('bytes', 0)
+    counts['checks'] = stats.get('checks', 0)
+    counts['transferred'] = stats.get('transferred', counts['copied'])
+    counts['deleted'] = max(counts['deleted'], stats.get('deleted', 0))
+    counts['errors'] = max(counts['errors'], stats.get('errors', 0))
+    return counts
+
+
+def tail_segment(logfile, offset, lines=60):
+    try:
+        if os.path.getsize(logfile) < offset:
+            offset = 0
+        with open(logfile, 'r', errors='replace') as f:
+            f.seek(offset)
+            return ''.join(f.readlines()[-lines:])
+    except OSError:
+        return ''
+
+
+def send_mail(job, status, logtext):
+    name = job.get('comment') or job['uuid']
+    subject = 'rclone job failed: %s' % name.replace('\n', ' ')
+    body = ('The rclone job "%s" (%s -> %s:%s) ended with result "%s" (exit code %s).\n\n'
+            'Last lines of its log (%s):\n\n%s' % (
+                name, job['source'], job['remote'], job['remotepath'], status['result'],
+                status.get('exitcode'), job['logfile'], logtext))
+    try:
+        subprocess.run(['mail', '-E', '-s', subject, 'root'], input=body.encode(),
+                       timeout=60, check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def build_command(job):
+    target = '%s:%s' % (job['remote'], job['remotepath'])
+    cmd = [RCLONE, job['mode'], job['source'], target,
+           '--config', job['configfile'],
+           '--log-file', job['logfile'],
+           '--log-level', 'INFO',
+           '--stats', '5m']
+    if job.get('bwlimit'):
+        cmd += ['--bwlimit', job['bwlimit']]
+    if job.get('fastlist'):
+        cmd.append('--fast-list')
+    if job.get('excludefile'):
+        cmd += ['--exclude-from', job['excludefile']]
+    for arg in job.get('extraargs', []):
+        name = arg.split('=', 1)[0]
+        if name in RESERVED:
+            raise ValueError('extra argument %s is set by the plugin itself' % name)
+        cmd.append(arg)
+    return cmd
+
+
+def main():
+    if len(sys.argv) != 2 or not UUID_RE.match(sys.argv[1]):
+        print('usage: omv-rclone-run <job uuid>', file=sys.stderr)
+        return 2
+    uuid = sys.argv[1]
+    job = read_json(os.path.join(STATE_DIR, 'jobs', uuid + '.json'))
+    if job.get('uuid') != uuid:
+        print('no job file for %s; apply the configuration first' % uuid, file=sys.stderr)
+        return 2
+    statusfile = job['statusfile']
+    logfile = job['logfile']
+    previous = read_json(statusfile)
+
+    os.makedirs(os.path.dirname(logfile), exist_ok=True)
+    open(logfile, 'a').close()
+    os.chmod(logfile, 0o640)
+    offset = os.path.getsize(logfile)
+    start = now()
+    status = {'state': 'running', 'result': 'running', 'start': start, 'end': 0,
+              'duration': 0, 'exitcode': None, 'pid': os.getpid(),
+              'previous': previous.get('result', '')}
+    write_json(statusfile, status)
+
+    def finish(result, exitcode, message=''):
+        counts = parse_segment(logfile, offset)
+        end = now()
+        status.update(counts)
+        status.update({'state': 'idle', 'result': result, 'end': end,
+                       'duration': end - start, 'exitcode': exitcode, 'pid': 0,
+                       'message': message or counts.get('lasterror', '')})
+        if result == 'failed' and not status['message']:
+            # A fatal start-up error has no level; show the last log line.
+            lines = [l for l in tail_segment(logfile, offset, 5).splitlines() if l.strip()]
+            if lines:
+                status['message'] = re.sub(r'^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} ', '',
+                                           lines[-1])[:500]
+        write_json(statusfile, status)
+        summary(job, result, status)
+        if result != 'success' and job.get('sendemail'):
+            send_mail(job, status, tail_segment(logfile, offset))
+
+    # A sync from an unmounted folder would delete everything on the remote.
+    if not is_mounted(job['mountpoint']) or not os.path.isdir(job['source']):
+        msg = 'Source not available: %s (file system at %s not mounted?)' % (
+            job['source'], job['mountpoint'])
+        log_line(logfile, msg)
+        finish('failed', 3, msg)
+        print(msg, file=sys.stderr)
+        return 3
+
+    try:
+        cmd = build_command(job)
+    except ValueError as e:
+        log_line(logfile, str(e))
+        finish('failed', 2, str(e))
+        print(e, file=sys.stderr)
+        return 2
+
+    log_line(logfile, '===== %s %s -> %s:%s (job %s) =====' % (
+        job['mode'], job['source'], job['remote'], job['remotepath'], uuid))
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.PIPE)
+    stopped = {'flag': False}
+
+    def on_term(signum, frame):
+        stopped['flag'] = True
+        try:
+            proc.send_signal(signal.SIGTERM)
+        except OSError:
+            pass
+
+    signal.signal(signal.SIGTERM, on_term)
+    signal.signal(signal.SIGINT, on_term)
+    _, err = proc.communicate()
+    code = proc.returncode
+    if err:
+        # rclone prints only fatal start-up errors to stderr when --log-file is set.
+        log_line(logfile, err.decode(errors='replace').strip())
+    if stopped['flag']:
+        log_line(logfile, 'Stopped on request.')
+        finish('stopped', code if code is not None else 143, 'Stopped on request.')
+        return 0
+    if code == 0:
+        finish('success', 0)
+        return 0
+    finish('failed', code)
+    return code if code and code > 0 else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

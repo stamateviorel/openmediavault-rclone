@@ -1,0 +1,17 @@
+{{ pillar['headers']['multiline'] -}}
+[Unit]
+Description=rclone job: {{ label }}
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+# One pass per start; the timer of the same name starts it. A "Run now" in
+# the web UI starts it too. The runner writes the status file and the log.
+Type=oneshot
+ExecStart=/usr/sbin/omv-rclone-run {{ uuid }}
+TimeoutStartSec={{ timeout }}h
+# SIGTERM to the runner only; it stops rclone and records "stopped".
+KillMode=mixed
+TimeoutStopSec=90
+Nice=10
+IOSchedulingClass=idle

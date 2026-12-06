@@ -1,0 +1,11 @@
+{{ pillar['headers']['multiline'] -}}
+[Unit]
+Description=Schedule of rclone job: {{ label }}
+
+[Timer]
+OnCalendar={{ oncalendar }}
+Persistent={{ 'true' if persistent else 'false' }}
+Unit=openmediavault-rclone-{{ uuid }}.service
+
+[Install]
+WantedBy=timers.target
