@@ -18,7 +18,7 @@ data:
     item:
       content: '{{ name }}'
       tooltip: '{{ "Last run" | translate }}: {{ laststarttext or ("never" | translate) }} ({{ result }}) · {{ "Next run" | translate }}: {{ nextruntext or "-" }}'
-      class: 'omv-text-center omv-text-nowrap {% if result == "success" %}omv-background-color-pair-success{% elif result == "running" %}omv-background-color-pair-info{% elif result == "never" %}omv-background-color-pair-gray{% else %}omv-background-color-pair-error{% endif %}'
+      class: 'omv-text-center omv-text-nowrap {% if result == "success" %}omv-background-color-pair-success{% elif result == "running" %}omv-background-color-pair-info{% elif result == "never" %}omv-background-color-pair-gray{% elif result == "stopped" %}omv-background-color-pair-warning{% else %}omv-background-color-pair-error{% endif %}'
       contentClass: 'omv-text-truncate'
       url: '/services/rclone/jobs'
     store:
