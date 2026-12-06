@@ -63,8 +63,45 @@ apt install ./openmediavault-rclone_*_all.deb
 
 The OpenMediaVault 7 version is on branch `7.x`.
 
-Contributing it to openmediavault: `docs/upstream-pr.md` and
-`scripts/export-upstream.sh`.
+## Local only: not in any repository (decided 06/12/2026)
+
+This package exists only here and as an installed .deb on the NAS. No apt
+repository carries it, so **no OpenMediaVault update will ever update it**.
+Contributing it to the openmediavault core was prepared and then dropped
+on the owner's decision (issue openmediavault/openmediavault#2355, closed
+"not planned"; the omv-extras maintainer pointed out that most users want
+encrypted backups, not plain files on the remote). Do not propose it
+upstream again. `docs/upstream-pr.md` and `scripts/export-upstream.sh` are
+kept only as a record.
+
+## Upgrading OpenMediaVault on a system that runs this plugin
+
+Before:
+
+- Note the jobs (`omv-rpc -u admin Rclone getJobList '{"start":0,"limit":-1}'`)
+  and keep a copy of `/etc/openmediavault/config.xml`.
+- Never **purge** the package: removing keeps the jobs in the config
+  database, purging deletes them. If apt wants to remove it during the
+  upgrade (its `Depends` no longer satisfied), let it be removed, not purged.
+
+After a point release (8.x to 8.y):
+
+- `dpkg -l openmediavault-rclone`, Services > Rclone loads,
+  `systemctl list-timers 'openmediavault-rclone-*'` shows every enabled job,
+  `sudo ./tests/run-all.sh` on the NAS passes, Run now ends in `success`.
+
+After a release upgrade (8 to 9, Debian 13 to 14):
+
+1. Branch the current state as `8.x` (like `7.x`), port on `main`: check
+   the core plugins of the new release for changed PHP, workbench YAML,
+   salt and debian/ conventions.
+2. Version `9.0.0-1`, `Depends: openmediavault (>= 9...)`, build in a
+   container of the new Debian release, run `./tests/run-all.sh`.
+3. Install the new .deb on the NAS, apply only this module
+   (`omv-salt deploy run rclone`, never a global deploy), then the checks
+   above. The jobs come back from the config database.
+4. Never re-enable the old hand-made `rclone-sync.timer` on the NAS while a
+   plugin job runs the same sync.
 
 ## Tests
 
