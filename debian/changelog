@@ -1,0 +1,6 @@
+openmediavault-rclone (7.0.0) stable; urgency=medium
+
+  * Initial release: rclone sync/copy jobs with systemd timers, status,
+    logs, remotes overview and a dashboard widget.
+
+ -- stamateviorel <stamateviorel@users.noreply.github.com>  Sun, 06 Dec 2026 08:57:13 +0100

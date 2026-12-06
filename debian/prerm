@@ -1,0 +1,30 @@
+#!/bin/sh
+
+set -e
+
+case "$1" in
+    remove|deconfigure)
+        # Stop and remove the units this plugin generated. Never touches
+        # rclone's own configuration (the remotes and their tokens).
+        for unit in /etc/systemd/system/openmediavault-rclone-*.timer \
+                    /etc/systemd/system/openmediavault-rclone-*.service; do
+            [ -e "${unit}" ] || continue
+            name=$(basename "${unit}")
+            systemctl disable --now "${name}" >/dev/null 2>&1 || :
+            rm -f "${unit}"
+        done
+        systemctl daemon-reload >/dev/null 2>&1 || :
+    ;;
+
+    upgrade|failed-upgrade)
+    ;;
+
+    *)
+        echo "prerm called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0

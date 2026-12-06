@@ -1,0 +1,32 @@
+#!/bin/sh
+
+set -e
+
+. /etc/default/openmediavault
+. /usr/share/openmediavault/scripts/helper-functions
+
+case "$1" in
+    purge)
+        dpkg-trigger update-workbench || :
+        omv_config_delete "/config/services/rclone"
+        # Job files and run status. The logs stay, like other packages'
+        # logs; rclone.conf (remotes, tokens) is never touched.
+        rm -rf /var/lib/openmediavault/rclone
+    ;;
+
+    remove)
+        dpkg-trigger update-workbench || :
+    ;;
+
+    upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+    ;;
+
+    *)
+        echo "postrm called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0
