@@ -22,6 +22,7 @@
 class OMVRpcServiceRclone extends \OMV\Rpc\ServiceAbstract
 {
     const UNIT_PREFIX = "openmediavault-rclone-";
+    const RESERVED_FILE = "/usr/share/openmediavault/rclone/reserved-options.json";
 
     public function getName()
     {
@@ -159,6 +160,37 @@ class OMVRpcServiceRclone extends \OMV\Rpc\ServiceAbstract
         return sprintf("%ds", $s);
     }
 
+    private function resultText($result)
+    {
+        switch ($result) {
+        case "success":
+            return gettext("Success");
+        case "failed":
+            return gettext("Failed");
+        case "running":
+            return gettext("Running");
+        case "stopped":
+            return gettext("Stopped");
+        case "interrupted":
+            return gettext("Interrupted");
+        default:
+            return gettext("Never run");
+        }
+    }
+
+    /**
+     * The options a job may not add (names and prefixes); the runner reads
+     * the same file.
+     */
+    private function getReservedOptions()
+    {
+        $data = json_decode(@file_get_contents(self::RESERVED_FILE), TRUE);
+        return [
+            is_array($data['options'] ?? NULL) ? $data['options'] : [],
+            is_array($data['prefixes'] ?? NULL) ? $data['prefixes'] : []
+        ];
+    }
+
     private function scheduleText(array $job)
     {
         switch ($job['schedule']) {
@@ -216,10 +248,14 @@ class OMVRpcServiceRclone extends \OMV\Rpc\ServiceAbstract
                 $job['source'] . " → " . $job['destination'];
             $job['state'] = $state;
             $job['result'] = ($result_ === "") ? "never" : $result_;
-            $job['laststart'] = (int)($status['start'] ?? 0);
-            $job['lastend'] = (int)($status['end'] ?? 0);
+            $job['resulttext'] = $this->resultText($job['result']);
+            // NULL, not 0, for "never": a date cell renders 0 as 1970.
+            $start = (int)($status['start'] ?? 0);
+            $end = (int)($status['end'] ?? 0);
+            $job['laststart'] = $start ?: NULL;
+            $job['lastend'] = $end ?: NULL;
             $job['duration'] = ($state === "running") ?
-                $this->formatDuration(time() - $job['laststart']) :
+                $this->formatDuration(time() - $start) :
                 $this->formatDuration($status['duration'] ?? 0);
             $job['copied'] = (int)($status['copied'] ?? 0);
             $job['deleted'] = (int)($status['deleted'] ?? 0);
@@ -227,11 +263,10 @@ class OMVRpcServiceRclone extends \OMV\Rpc\ServiceAbstract
             $job['bytes'] = (int)($status['bytes'] ?? 0);
             $job['checks'] = (int)($status['checks'] ?? 0);
             $job['message'] = $status['message'] ?? "";
-            $job['nextrun'] = $job['enable'] ? $unit['next'] : 0;
-            $job['laststarttext'] = $job['laststart'] ?
-                date("Y-m-d H:i", $job['laststart']) : "";
-            $job['nextruntext'] = $job['nextrun'] ?
-                date("Y-m-d H:i", $job['nextrun']) : "";
+            $next = $job['enable'] ? (int)$unit['next'] : 0;
+            $job['nextrun'] = $next ?: NULL;
+            $job['laststarttext'] = $start ? date("Y-m-d H:i", $start) : "";
+            $job['nextruntext'] = $next ? date("Y-m-d H:i", $next) : "";
             $result[] = $job;
         }
         return $this->applyFilter($result, $params['start'], $params['limit'],
@@ -249,6 +284,13 @@ class OMVRpcServiceRclone extends \OMV\Rpc\ServiceAbstract
     public function setJob($params, $context)
     {
         $this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+        // Trim first: the schema patterns are not anchored against a
+        // trailing newline (no D modifier), so " x\n" would pass them.
+        foreach ($params as $key => $value) {
+            if (is_string($value) && ($key !== "excludes")) {
+                $params[$key] = trim($value);
+            }
+        }
         $this->validateMethodParams($params, "rpc.rclone.setjob");
         // No '..' segment: the source must stay inside the shared folder.
         $params['subpath'] = trim($params['subpath'], "/");
@@ -256,33 +298,46 @@ class OMVRpcServiceRclone extends \OMV\Rpc\ServiceAbstract
             throw new \OMV\Exception(gettext(
                 "The sub-folder may not contain '..'."));
         }
-        if (!in_array($params['remote'], array_column(
+        // A disabled job may keep a remote that is gone (renamed in
+        // rclone.conf); enabling it again needs one that exists.
+        if ($params['enable'] && !in_array($params['remote'], array_column(
                 $this->enumerateRemotes([], $context), "name"), TRUE)) {
             throw new \OMV\Exception(sprintf(gettext(
                 "The remote '%s' does not exist in %s."),
                 $params['remote'], $this->getConfigFile()));
         }
         if ($params['schedule'] === "custom") {
-            $params['oncalendar'] = trim($params['oncalendar']);
             $exitStatus = 0;
-            $output = $this->run(["systemd-analyze", "calendar",
+            // "--": an expression starting with '-' is not an option.
+            $output = $this->run(["systemd-analyze", "calendar", "--",
                 $params['oncalendar']], $exitStatus);
             if (($params['oncalendar'] === "") || (0 !== $exitStatus)) {
                 throw new \OMV\Exception(sprintf(gettext(
                     "Invalid schedule '%s': %s"), $params['oncalendar'],
                     implode(" ", $output)));
             }
-        }
-        foreach (preg_split("/\s+/", trim($params['extraargs']), -1,
-                PREG_SPLIT_NO_EMPTY) as $arg) {
-            $name = explode("=", $arg, 2)[0];
-            if (in_array($name, ["--config", "--log-file", "--log-level",
-                    "--exclude-from", "--bwlimit", "--fast-list", "-v", "-vv",
-                    "-q", "--verbose", "--quiet", "--use-json-log",
-                    "--stats-one-line", "--dry-run", "-n", "--interactive",
-                    "-i"], TRUE)) {
+            if (preg_match("/Next elapse:\s*never/", implode("\n", $output))) {
                 throw new \OMV\Exception(sprintf(gettext(
-                    "The option %s is set by the plugin itself."), $name));
+                    "The schedule '%s' never runs again."), $params['oncalendar']));
+            }
+        }
+        list($reserved, $prefixes) = $this->getReservedOptions();
+        foreach (preg_split("/\s+/", $params['extraargs'], -1,
+                PREG_SPLIT_NO_EMPTY) as $arg) {
+            if (preg_match("/^-[^-]/", $arg)) {
+                throw new \OMV\Exception(sprintf(gettext(
+                    "Use the long form of %s (for example --max-depth=-1 instead of a separate value starting with '-')."),
+                    $arg));
+            }
+            $name = explode("=", $arg, 2)[0];
+            $refused = in_array($name, $reserved, TRUE);
+            foreach ($prefixes as $prefix) {
+                $refused = $refused || (0 === strpos($name, $prefix));
+            }
+            if ($refused) {
+                throw new \OMV\Exception(sprintf(gettext(
+                    "The option %s is not allowed: the plugin sets it itself or it changes the log."),
+                    $name));
             }
         }
         $params['excludes'] = str_replace("\r", "", $params['excludes']);
@@ -388,6 +443,7 @@ class OMVRpcServiceRclone extends \OMV\Rpc\ServiceAbstract
             }));
             $remote['configfile'] = $this->getConfigFile();
         }
+        unset($remote);
         return $this->applyFilter($remotes, $params['start'], $params['limit'],
             $params['sortfield'], $params['sortdir']);
     }

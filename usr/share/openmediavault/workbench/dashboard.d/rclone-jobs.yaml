@@ -14,10 +14,11 @@ data:
     - '_("Last run")'
     - '_("Next run")'
     - '_("never")'
+    - '_("not scheduled")'
   grid:
     item:
       content: '{{ name }}'
-      tooltip: '{{ "Last run" | translate }}: {{ laststarttext or ("never" | translate) }} ({{ result }}) · {{ "Next run" | translate }}: {{ nextruntext or "-" }}'
+      tooltip: '{{ "Last run" | translate }}: {{ laststarttext or ("never" | translate) }} ({{ resulttext }}) · {{ "Next run" | translate }}: {{ nextruntext or ("not scheduled" | translate) }}'
       class: 'omv-text-center omv-text-nowrap {% if result == "success" %}omv-background-color-pair-success{% elif result == "running" %}omv-background-color-pair-info{% elif result == "never" %}omv-background-color-pair-gray{% elif result == "stopped" %}omv-background-color-pair-warning{% else %}omv-background-color-pair-error{% endif %}'
       contentClass: 'omv-text-truncate'
       url: '/services/rclone/jobs'
