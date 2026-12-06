@@ -1,0 +1,6 @@
+version: "1.0"
+type: route
+data:
+  url: "/services/rclone/remotes/about/:name"
+  title: _("Remote usage")
+  component: omv-services-rclone-remote-about-text-page

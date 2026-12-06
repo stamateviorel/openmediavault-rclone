@@ -1,0 +1,8 @@
+version: "1.0"
+type: navigation-item
+data:
+  path: "services.rclone.jobs"
+  text: _("Jobs")
+  position: 10
+  icon: "mdi:calendar-sync-outline"
+  url: "/services/rclone/jobs"

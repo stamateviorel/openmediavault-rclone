@@ -1,0 +1,15 @@
+version: "1.0"
+type: component
+data:
+  name: omv-services-rclone-job-log-text-page
+  type: textPage
+  config:
+    hasReloadButton: true
+    hasCopyToClipboardButton: true
+    request:
+      service: Rclone
+      get:
+        method: getJobLog
+        params:
+          uuid: "{{ _routeParams.uuid }}"
+          lines: 1000

@@ -1,0 +1,8 @@
+version: "1.0"
+type: route
+data:
+  url: "/services/rclone/jobs/edit/:uuid"
+  title: _("Edit")
+  editing: true
+  notificationTitle: _("Updated rclone job.")
+  component: omv-services-rclone-job-form-page

@@ -1,0 +1,13 @@
+version: "1.0"
+type: component
+data:
+  name: omv-services-rclone-remote-about-text-page
+  type: textPage
+  config:
+    hasReloadButton: true
+    request:
+      service: Rclone
+      get:
+        method: getRemoteAbout
+        params:
+          name: "{{ _routeParams.name }}"

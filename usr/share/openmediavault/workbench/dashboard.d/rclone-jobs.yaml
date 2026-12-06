@@ -1,0 +1,34 @@
+version: "1.0"
+type: dashboard-widget
+data:
+  id: 9b0a6f3e-3c1d-4e8b-a7f2-1d5e8c4b6a90
+  type: grid
+  reloadPeriod: 30000
+  permissions:
+    role:
+      - admin
+  title: _("Rclone jobs")
+  description: _("Shows the last result of every rclone job.")
+  # Used in templates, so not found by the i18n extraction tools.
+  i18n:
+    - _("Last run")
+    - _("Next run")
+    - _("never")
+  grid:
+    item:
+      content: '{{ name }}'
+      tooltip: '{{ "Last run" | translate }}: {{ laststarttext or ("never" | translate) }} ({{ result }}) · {{ "Next run" | translate }}: {{ nextruntext or "-" }}'
+      class: 'omv-text-center omv-text-nowrap {% if result == "success" %}omv-background-color-pair-success{% elif result == "running" %}omv-background-color-pair-info{% elif result == "never" %}omv-background-color-pair-gray{% else %}omv-background-color-pair-error{% endif %}'
+      contentClass: 'omv-text-truncate'
+      url: '/services/rclone/jobs'
+    store:
+      proxy:
+        service: Rclone
+        get:
+          method: getJobList
+          params:
+            start: 0
+            limit: -1
+      sorters:
+        - prop: name
+          dir: asc

@@ -1,0 +1,6 @@
+version: "1.0"
+type: route
+data:
+  url: "/services/rclone/remotes"
+  title: _("Remotes")
+  component: omv-services-rclone-remotes-datatable-page

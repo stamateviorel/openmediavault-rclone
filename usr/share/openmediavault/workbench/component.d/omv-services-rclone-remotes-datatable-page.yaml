@@ -1,0 +1,50 @@
+version: "1.0"
+type: component
+data:
+  name: omv-services-rclone-remotes-datatable-page
+  type: datatablePage
+  config:
+    autoReload: false
+    stateId: 0f7d3c52-2b6e-4f0a-8d7e-5a9c1e4b2f63
+    hints:
+      - type: info
+        text: _("A remote is created once with <code>rclone config</code> as root in a terminal (for example Services > WeTTY), because most cloud providers need a browser login. Jobs can then use it. This page only lists the remotes; it never shows their credentials.")
+    sorters:
+      - dir: asc
+        prop: name
+    store:
+      proxy:
+        service: Rclone
+        get:
+          method: getRemoteList
+    rowId: name
+    rowEnumFmt: "{{ name }}"
+    selectionType: single
+    columns:
+      - name: _("Name")
+        prop: name
+        flexGrow: 2
+        sortable: true
+      - name: _("Type")
+        prop: type
+        flexGrow: 1
+        sortable: true
+      - name: _("Jobs")
+        prop: jobs
+        flexGrow: 1
+        sortable: true
+      - name: _("Configuration file")
+        prop: configfile
+        flexGrow: 2
+        sortable: false
+        hidden: true
+    actions:
+      - type: iconButton
+        icon: "mdi:chart-donut"
+        tooltip: _("Usage (rclone about)")
+        enabledConstraints:
+          minSelected: 1
+          maxSelected: 1
+        execute:
+          type: url
+          url: "/services/rclone/remotes/about/{{ _selected[0].name | encodeuricomponent }}"
