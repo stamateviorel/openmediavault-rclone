@@ -241,7 +241,7 @@ msgstr ""
 msgid "Sync - make the remote identical (deletes files that are gone from the source)"
 msgstr ""
 
-msgid "Sync is a mirror, not a versioned backup: a file deleted here is deleted on the remote at the next run."
+msgid "Sync is a mirror, not a versioned backup. A file deleted here is deleted on the remote at the next run."
 msgstr ""
 
 msgid "The job has been started."

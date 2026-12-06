@@ -2,7 +2,7 @@ version: "1.0"
 type: navigation-item
 data:
   path: "services.rclone.remotes"
-  text: '_("Remotes")'
+  text: _("Remotes")
   position: 20
   icon: "mdi:cloud-outline"
   url: "/services/rclone/remotes"

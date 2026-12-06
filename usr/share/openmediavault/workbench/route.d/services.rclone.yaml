@@ -2,5 +2,5 @@ version: "1.0"
 type: route
 data:
   url: "/services/rclone"
-  title: '_("Rclone")'
+  title: _("Rclone")
   component: omv-services-rclone-navigation-page

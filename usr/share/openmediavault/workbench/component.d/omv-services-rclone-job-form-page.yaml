@@ -16,34 +16,34 @@ data:
       - type: confObjUuid
       - type: checkbox
         name: enable
-        label: '_("Enabled")'
-        hint: '_("A disabled job is never started by its schedule; Run now still works.")'
+        label: _("Enabled")
+        hint: _("A disabled job is never started by its schedule; Run now still works.")
         value: true
       - type: textInput
         name: comment
-        label: '_("Name")'
-        hint: '_("Shown in the job list, the dashboard and the failure e-mail.")'
+        label: _("Name")
+        hint: _("Shown in the job list, the dashboard and the failure e-mail.")
         value: ""
       - type: divider
-        title: '_("Source")'
+        title: _("Source")
       - type: sharedFolderSelect
         name: sharedfolderref
-        label: '_("Shared folder")'
+        label: _("Shared folder")
         hasCreateButton: false
         validators:
           required: true
       - type: textInput
         name: subpath
-        label: '_("Sub-folder")'
-        hint: '_("Optional folder inside the shared folder, for example <code>photos/2026</code>. Empty = the whole shared folder.")'
+        label: _("Sub-folder")
+        hint: _("Optional folder inside the shared folder, for example <code>photos/2026</code>. Empty = the whole shared folder.")
         value: ""
       - type: divider
-        title: '_("Destination")'
+        title: _("Destination")
       - type: select
         name: remote
-        label: '_("Remote")'
-        placeholder: '_("Select a remote ...")'
-        hint: '_("Remotes are created with <code>rclone config</code> in a terminal; see the Remotes page.")'
+        label: _("Remote")
+        placeholder: _("Select a remote ...")
+        hint: _("Remotes are created with <code>rclone config</code> in a terminal; see the Remotes page.")
         valueField: name
         textField: name
         store:
@@ -58,41 +58,48 @@ data:
           required: true
       - type: textInput
         name: remotepath
-        label: '_("Path on the remote")'
-        hint: '_("Folder on the remote, for example <code>NAS_Backup</code>. Empty = the root of the remote.")'
+        label: _("Path on the remote")
+        hint: _("Folder on the remote, for example <code>NAS_Backup</code>. Empty = the root of the remote.")
         value: ""
       - type: select
         name: mode
-        label: '_("Mode")'
+        label: _("Mode")
         value: sync
         store:
           data:
-            - ["sync", '_("Sync - make the remote identical (deletes files that are gone from the source)")']
-            - ["copy", '_("Copy - only add and update files, never delete on the remote")']
-        hint: '_("Sync is a mirror, not a versioned backup: a file deleted here is deleted on the remote at the next run.")'
+            - - sync
+              - _("Sync - make the remote identical (deletes files that are gone from the source)")
+            - - copy
+              - _("Copy - only add and update files, never delete on the remote")
+        hint: _("Sync is a mirror, not a versioned backup. A file deleted here is deleted on the remote at the next run.")
       - type: divider
-        title: '_("Schedule")'
+        title: _("Schedule")
       - type: select
         name: schedule
-        label: '_("Run")'
+        label: _("Run")
         value: daily
         store:
           data:
-            - ["hourly", '_("Hourly")']
-            - ["daily", '_("Daily")']
-            - ["weekly", '_("Weekly (Mondays)")']
-            - ["monthly", '_("Monthly (on the 1st)")']
-            - ["custom", '_("Custom (systemd calendar expression)")']
+            - - hourly
+              - _("Hourly")
+            - - daily
+              - _("Daily")
+            - - weekly
+              - _("Weekly (Mondays)")
+            - - monthly
+              - _("Monthly (on the 1st)")
+            - - custom
+              - _("Custom (systemd calendar expression)")
       - type: textInput
         name: time
-        label: '_("Time")'
-        hint: '_("HH:MM, 24 hours. For hourly jobs only the minutes count.")'
+        label: _("Time")
+        hint: _("HH:MM, 24 hours. For hourly jobs only the minutes count.")
         value: "05:00"
         validators:
           required: true
           pattern:
             pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
-            errorData: '_("Use HH:MM, for example 05:00.")'
+            errorData: _("Use HH:MM, for example 05:00.")
         modifiers:
           - type: visible
             constraint:
@@ -102,8 +109,8 @@ data:
               arg1: custom
       - type: textInput
         name: oncalendar
-        label: '_("Calendar expression")'
-        hint: '_("A systemd OnCalendar value, for example <code>Mon..Fri *-*-* 22:30:00</code> or <code>*-*-* 00/6:00:00</code>.")'
+        label: _("Calendar expression")
+        hint: _("A systemd OnCalendar value, for example <code>Mon..Fri *-*-* 22:30:00</code> or <code>*-*-* 00/6:00:00</code>.")
         value: ""
         modifiers:
           - type: visible
@@ -114,25 +121,25 @@ data:
               arg1: custom
       - type: checkbox
         name: persistent
-        label: '_("Catch up missed runs")'
-        hint: '_("When the NAS was off at the scheduled time, run the job once at the next boot.")'
+        label: _("Catch up missed runs")
+        hint: _("When the NAS was off at the scheduled time, run the job once at the next boot.")
         value: true
       - type: divider
-        title: '_("Options")'
+        title: _("Options")
       - type: textInput
         name: bwlimit
-        label: '_("Bandwidth limit")'
-        hint: '_("rclone --bwlimit value, for example <code>10M</code> (10 MiB/s) or <code>08:00,2M 19:00,off</code>. Empty = no limit.")'
+        label: _("Bandwidth limit")
+        hint: _("rclone --bwlimit value, for example <code>10M</code> (10 MiB/s) or <code>08:00,2M 19:00,off</code>. Empty = no limit.")
         value: ""
       - type: checkbox
         name: fastlist
-        label: '_("Use --fast-list")'
-        hint: '_("Fewer API calls on remotes that support it (Google Drive, S3, ...), at the cost of more memory.")'
+        label: _("Use --fast-list")
+        hint: _("Fewer API calls on remotes that support it (Google Drive, S3, ...), at the cost of more memory.")
         value: true
       - type: numberInput
         name: timeout
-        label: '_("Time limit (hours)")'
-        hint: '_("A run still busy after this time is stopped and reported as failed.")'
+        label: _("Time limit (hours)")
+        hint: _("A run still busy after this time is stopped and reported as failed.")
         value: 12
         validators:
           min: 1
@@ -141,19 +148,19 @@ data:
           required: true
       - type: textarea
         name: excludes
-        label: '_("Exclude")'
-        hint: '_("One rclone filter pattern per line, for example <code>.recycle/**</code> or <code>*.tmp</code>. Files already on the remote that match are not deleted by an exclude (rclone keeps excluded files).")'
+        label: _("Exclude")
+        hint: _("One rclone filter pattern per line, for example <code>.recycle/**</code> or <code>*.tmp</code>. Files already on the remote that match are not deleted by an exclude (rclone keeps excluded files).")
         value: ""
         rows: 4
       - type: textInput
         name: extraargs
-        label: '_("Extra rclone options")'
-        hint: '_("Advanced. Added as-is to the rclone command, for example <code>--transfers 4 --drive-chunk-size 64M</code>. A wrong option makes every run fail; options the plugin sets itself (config, log, bandwidth, exclude) are refused.")'
+        label: _("Extra rclone options")
+        hint: _("Advanced. Added as-is to the rclone command, for example <code>--transfers 4 --drive-chunk-size 64M</code>. A wrong option makes every run fail; options the plugin sets itself (config, log, bandwidth, exclude) are refused.")
         value: ""
       - type: checkbox
         name: sendemail
-        label: '_("E-mail on failure")'
-        hint: '_("Mails the last lines of the log to root when a run fails (needs System > Notification to be set up).")'
+        label: _("E-mail on failure")
+        hint: _("Mails the last lines of the log to root when a run fails (needs System > Notification to be set up).")
         value: true
     buttons:
       - template: submit

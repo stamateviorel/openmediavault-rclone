@@ -7,20 +7,20 @@ data:
   permissions:
     role:
       - admin
-  title: '_("Rclone jobs")'
-  description: '_("Shows the last result of every rclone job.")'
+  title: _("Rclone jobs")
+  description: _("Shows the last result of every rclone job.")
   # Used in templates, so not found by the i18n extraction tools.
   i18n:
-    - '_("Last run")'
-    - '_("Next run")'
-    - '_("never")'
-    - '_("not scheduled")'
-    - '_("Success")'
-    - '_("Failed")'
-    - '_("Running")'
-    - '_("Stopped")'
-    - '_("Interrupted")'
-    - '_("Never run")'
+    - _("Last run")
+    - _("Next run")
+    - _("never")
+    - _("not scheduled")
+    - _("Success")
+    - _("Failed")
+    - _("Running")
+    - _("Stopped")
+    - _("Interrupted")
+    - _("Never run")
   grid:
     item:
       content: '{{ name }}'

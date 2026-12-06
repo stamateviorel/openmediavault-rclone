@@ -22,20 +22,8 @@ ARGS="--keyword=_ --output-dir=${POT_DIR} --output=${PACKAGE}.pot --force-po \
 
 mkdir -p "${POT_DIR}"
 : > "${POT}"
-# The YAML strings are written '_("...")' (quoted, see the workbench files);
-# xgettext's C parser would read the single quotes as a character literal and
-# skip them, so the _("...") calls are copied into a C file first.
-STUB=$(mktemp --suffix=.c)
-trap 'rm -f "${STUB}"' EXIT
 find usr/share/openmediavault/workbench -iname '*.yaml' -type f | sort | \
-	xargs -r python3 -I -c '
-import re, sys
-for path in sys.argv[1:]:
-	with open(path, encoding="utf-8") as f:
-		for m in re.finditer(r"_\(\"((?:[^\"\\\\]|\\\\.)*)\"\)", f.read()):
-			print("_(\"%s\");" % m.group(1))
-' > "${STUB}"
-xgettext ${ARGS} --language=C "${STUB}"
+	xargs -r xgettext ${ARGS} --language=C
 find usr/share/openmediavault -iname '*.inc' -type f | sort | \
 	xargs -r xgettext ${ARGS} --language=PHP
 # Like upstream: the '#, c-format' comments confuse Transifex.
