@@ -2,5 +2,5 @@ version: "1.0"
 type: route
 data:
   url: "/services/rclone/jobs"
-  title: _("Jobs")
+  title: '_("Jobs")'
   component: omv-services-rclone-jobs-datatable-page

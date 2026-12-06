@@ -2,5 +2,5 @@ version: "1.0"
 type: route
 data:
   url: "/services/rclone/jobs/log/:uuid"
-  title: _("Log")
+  title: '_("Log")'
   component: omv-services-rclone-job-log-text-page

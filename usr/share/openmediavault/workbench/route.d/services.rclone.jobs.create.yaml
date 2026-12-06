@@ -2,6 +2,6 @@ version: "1.0"
 type: route
 data:
   url: "/services/rclone/jobs/create"
-  title: _("Create")
-  notificationTitle: _("Created rclone job.")
+  title: '_("Create")'
+  notificationTitle: '_("Created rclone job.")'
   component: omv-services-rclone-job-form-page

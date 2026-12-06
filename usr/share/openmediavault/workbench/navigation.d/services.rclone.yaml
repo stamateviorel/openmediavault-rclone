@@ -2,7 +2,7 @@ version: "1.0"
 type: navigation-item
 data:
   path: "services.rclone"
-  text: _("Rclone")
+  text: '_("Rclone")'
   position: 50
   icon: "mdi:cloud-sync-outline"
   url: "/services/rclone"

@@ -2,22 +2,22 @@ version: "1.0"
 type: log
 data:
   id: rclone
-  text: _("Rclone - Jobs")
+  text: '_("Rclone - Jobs")'
   columns:
-    - name: _("Date & Time")
+    - name: '_("Date & Time")'
       sortable: true
       prop: ts
       cellTemplateName: localeDateTime
       flexGrow: 1
-    - name: _("Job")
+    - name: '_("Job")'
       sortable: true
       prop: job
       flexGrow: 1
-    - name: _("Result")
+    - name: '_("Result")'
       sortable: true
       prop: result
       flexGrow: 1
-    - name: _("Details")
+    - name: '_("Details")'
       sortable: false
       prop: message
       flexGrow: 3

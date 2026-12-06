@@ -18,34 +18,34 @@ data:
     rowEnumFmt: "{{ name }}"
     selectionType: single
     columns:
-      - name: _("Enabled")
+      - name: '_("Enabled")'
         prop: enable
         cellTemplateName: checkIcon
         flexGrow: 1
         sortable: true
-      - name: _("Name")
+      - name: '_("Name")'
         prop: name
         flexGrow: 3
         sortable: true
-      - name: _("Source")
+      - name: '_("Source")'
         prop: source
         flexGrow: 2
         sortable: true
         hidden: true
-      - name: _("Destination")
+      - name: '_("Destination")'
         prop: destination
         flexGrow: 2
         sortable: true
         hidden: true
-      - name: _("Mode")
+      - name: '_("Mode")'
         prop: mode
         flexGrow: 1
         sortable: true
-      - name: _("Schedule")
+      - name: '_("Schedule")'
         prop: scheduletext
         flexGrow: 2
         sortable: false
-      - name: _("Result")
+      - name: '_("Result")'
         prop: result
         flexGrow: 1
         sortable: true
@@ -53,65 +53,65 @@ data:
         cellTemplateConfig:
           map:
             success:
-              value: _("Success")
+              value: '_("Success")'
               class: omv-background-color-pair-success
             failed:
-              value: _("Failed")
+              value: '_("Failed")'
               class: omv-background-color-pair-error
             interrupted:
-              value: _("Interrupted")
+              value: '_("Interrupted")'
               class: omv-background-color-pair-error
             stopped:
-              value: _("Stopped")
+              value: '_("Stopped")'
               class: omv-background-color-pair-warning
             running:
-              value: _("Running")
+              value: '_("Running")'
               class: omv-background-color-pair-info
             never:
-              value: _("Never run")
-      - name: _("Last start")
+              value: '_("Never run")'
+      - name: '_("Last start")'
         prop: laststart
         cellTemplateName: localeDateTime
         flexGrow: 2
         sortable: true
-      - name: _("Last end")
+      - name: '_("Last end")'
         prop: lastend
         cellTemplateName: localeDateTime
         flexGrow: 2
         sortable: true
         hidden: true
-      - name: _("Duration")
+      - name: '_("Duration")'
         prop: duration
         flexGrow: 1
         sortable: false
-      - name: _("Next run")
+      - name: '_("Next run")'
         prop: nextrun
         cellTemplateName: localeDateTime
         flexGrow: 2
         sortable: true
-      - name: _("Copied")
+      - name: '_("Copied")'
         prop: copied
         flexGrow: 1
         sortable: true
-      - name: _("Deleted")
+      - name: '_("Deleted")'
         prop: deleted
         flexGrow: 1
         sortable: true
-      - name: _("Errors")
+      - name: '_("Errors")'
         prop: errors
         flexGrow: 1
         sortable: true
-      - name: _("Transferred")
+      - name: '_("Transferred")'
         prop: bytes
         cellTemplateName: binaryUnit
         flexGrow: 1
         sortable: true
-      - name: _("Checked")
+      - name: '_("Checked")'
         prop: checks
         flexGrow: 1
         sortable: true
         hidden: true
-      - name: _("Message")
+      - name: '_("Message")'
         prop: message
         flexGrow: 3
         sortable: false
@@ -127,7 +127,7 @@ data:
           url: "/services/rclone/jobs/edit/{{ _selected[0].uuid }}"
       - type: iconButton
         icon: "mdi:play"
-        tooltip: _("Run now")
+        tooltip: '_("Run now")'
         enabledConstraints:
           minSelected: 1
           maxSelected: 1
@@ -138,7 +138,7 @@ data:
               arg1: running
         confirmationDialogConfig:
           template: confirmation
-          message: _("Start this job now? It runs in the background; this page shows its state.")
+          message: '_("Start this job now? It runs in the background; this page shows its state.")'
         execute:
           type: request
           request:
@@ -146,10 +146,10 @@ data:
             method: runJob
             params:
               uuid: "{{ _selected[0].uuid }}"
-            successNotification: _("The job has been started.")
+            successNotification: '_("The job has been started.")'
       - type: iconButton
         icon: "mdi:stop"
-        tooltip: _("Stop")
+        tooltip: '_("Stop")'
         enabledConstraints:
           minSelected: 1
           maxSelected: 1
@@ -160,7 +160,7 @@ data:
               arg1: running
         confirmationDialogConfig:
           template: confirmation
-          message: _("Stop this running job? Files already transferred stay on the remote.")
+          message: '_("Stop this running job? Files already transferred stay on the remote.")'
         execute:
           type: request
           request:
@@ -168,10 +168,10 @@ data:
             method: stopJob
             params:
               uuid: "{{ _selected[0].uuid }}"
-            successNotification: _("The job is being stopped.")
+            successNotification: '_("The job is being stopped.")'
       - type: iconButton
         icon: "mdi:file-document-outline"
-        tooltip: _("Log")
+        tooltip: '_("Log")'
         enabledConstraints:
           minSelected: 1
           maxSelected: 1
