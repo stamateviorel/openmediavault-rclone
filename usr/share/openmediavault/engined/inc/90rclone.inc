@@ -27,8 +27,9 @@ require_once("openmediavault/globals.inc");
         ],
         "date" => [
             "index" => 1,
+            // strftime() is deprecated since PHP 8.1.
             "func" => function ($v) {
-                return strftime("%c", strpdate($v, "Y-m-d H:i:s"));
+                return date("Y-m-d H:i:s", strpdate($v, "Y-m-d H:i:s"));
             }
         ],
         "job" => 2,
