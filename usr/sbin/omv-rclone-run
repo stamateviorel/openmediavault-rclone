@@ -9,15 +9,24 @@
 # it under the terms of the GNU General Public License as published by
 # the Free Software Foundation, either version 3 of the License, or
 # any later version.
-"""Run one rclone job and record its result.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
+"""
+Run one rclone job and record its result.
 
-Started by openmediavault-rclone-<uuid>.service. Reads the job file the salt
-state rendered (<state dir>/jobs/<uuid>.json), runs rclone with an argument
-list (never a shell), appends to the job's own log and writes a status file the
-web UI reads, so no page load ever contacts the remote.
+Started by openmediavault-rclone-<uuid>.service. Reads the job file the
+salt state rendered (<state dir>/jobs/<uuid>.json), runs rclone with an
+argument list (never a shell), appends to the job's own log and writes a
+status file the web UI reads, so no page load ever contacts the remote.
 
-The counts in the status file come from the part of the log this run wrote:
-everything after this run's own start marker line.
+The counts in the status file come from the part of the log this run
+wrote: everything after this run's own start marker line.
 """
 
 import collections
@@ -29,127 +38,160 @@ import signal
 import subprocess
 import sys
 import time
+from typing import Any, Optional
 
-STATE_DIR = os.environ.get('OMV_RCLONE_STATE_DIR', '/var/lib/openmediavault/rclone')
-RCLONE = '/usr/bin/rclone'
-RESERVED_FILE = '/usr/share/openmediavault/rclone/reserved-options.json'
-UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+Job = dict[str, Any]
+
+STATE_DIR = os.environ.get(
+    "OMV_RCLONE_STATE_DIR", "/var/lib/openmediavault/rclone")
+RCLONE = "/usr/bin/rclone"
+RESERVED_FILE = "/usr/share/openmediavault/rclone/reserved-options.json"
+UUID_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 # How long a run started right after boot waits for its file system (the
 # Persistent= catch-up can fire before a 'nofail' mount is up).
 BOOT_MOUNT_WAIT = 300
 BOOT_WINDOW = 900
 SECONDS_PER_HOUR = 3600  # the tests shorten it
 
-UNITS = {'B': 1, 'KiB': 1024, 'MiB': 1024 ** 2, 'GiB': 1024 ** 3, 'TiB': 1024 ** 4,
-         'PiB': 1024 ** 5, 'k': 1024, 'Ki': 1024, 'M': 1024 ** 2, 'Mi': 1024 ** 2,
-         'G': 1024 ** 3, 'Gi': 1024 ** 3, 'T': 1024 ** 4, 'Ti': 1024 ** 4,
-         'KB': 1000, 'MB': 1000 ** 2, 'GB': 1000 ** 3, 'TB': 1000 ** 4}
+UNITS = {
+    "B": 1, "KiB": 1024, "MiB": 1024 ** 2, "GiB": 1024 ** 3,
+    "TiB": 1024 ** 4, "PiB": 1024 ** 5, "k": 1024, "Ki": 1024,
+    "M": 1024 ** 2, "Mi": 1024 ** 2, "G": 1024 ** 3, "Gi": 1024 ** 3,
+    "T": 1024 ** 4, "Ti": 1024 ** 4, "KB": 1000, "MB": 1000 ** 2,
+    "GB": 1000 ** 3, "TB": 1000 ** 4,
+}
 
-LINE_RE = re.compile(r'^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} (\w+)\s*: (.*)$')
-BYTES_RE = re.compile(r'^Transferred:\s+([\d.]+)\s*(\w+)\s*/\s*[\d.]+\s*\w+,')
-FILES_RE = re.compile(r'^Transferred:\s+(\d+)\s*/\s*(\d+),')
-ERRORS_RE = re.compile(r'^Errors:\s+(\d+)')
-CHECKS_RE = re.compile(r'^Checks:\s+(\d+)\s*/')
-DELETED_RE = re.compile(r'^Deleted:\s+(\d+) \(files\)')
+LINE_RE = re.compile(r"^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} (\w+)\s*: (.*)$")
+STAMP_RE = re.compile(r"^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} ")
+STATS_RES = (
+    ("bytes", re.compile(
+        r"^Transferred:\s+([\d.]+)\s*(\w+)\s*/\s*[\d.]+\s*\w+,")),
+    ("transferred", re.compile(r"^Transferred:\s+(\d+)\s*/\s*(\d+),")),
+    ("errors", re.compile(r"^Errors:\s+(\d+)")),
+    ("checks", re.compile(r"^Checks:\s+(\d+)\s*/")),
+    ("deleted", re.compile(r"^Deleted:\s+(\d+) \(files\)")),
+)
+CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
 
-def now():
+def now() -> int:
     return int(time.time())
 
 
-def write_json(path, data):
-    tmp = path + '.tmp'
-    with open(tmp, 'w') as f:
+def write_json(path: str, data: dict) -> None:
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f)
     os.chmod(tmp, 0o644)
     os.replace(tmp, path)
 
 
-def read_json(path):
+def read_json(path: str) -> dict:
     try:
-        with open(path) as f:
-            return json.load(f)
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
     except (OSError, ValueError):
         return {}
+    return data if isinstance(data, dict) else {}
 
 
-def reserved_options():
-    """(names, prefixes) of the options a job may not add; shared with the RPC."""
+def reserved_options() -> tuple[set[str], tuple[str, ...]]:
+    """
+    The (names, prefixes) of the options a job may not add. The RPC
+    service reads the same file.
+    """
     data = read_json(RESERVED_FILE)
-    if not isinstance(data, dict):
-        data = {}
-    return set(data.get('options', [])), tuple(data.get('prefixes', []))
+    return set(data.get("options", [])), tuple(data.get("prefixes", []))
 
 
-def check_extra_args(args, reserved):
+def check_extra_args(args: list[str],
+                     reserved: tuple[set[str], tuple[str, ...]]) -> None:
     """Raise ValueError for an extra argument the plugin does not allow."""
     names, prefixes = reserved
     for arg in args:
-        if re.match(r'^-[^-]', arg):
+        if re.match(r"^-[^-]", arg):
             # Short flags can be clustered (-nv = dry run + verbose).
-            raise ValueError('short option %s: use the long form (--name)' % arg)
-        name = arg.split('=', 1)[0]
-        if name in names or (name.startswith('--') and name.startswith(prefixes)):
-            raise ValueError('extra argument %s is not allowed: the plugin sets it '
-                             'itself or it changes the log' % name)
+            raise ValueError(
+                "short option %s: use the long form (--name)" % arg)
+        name = arg.split("=", 1)[0]
+        if name in names or (name.startswith("--") and
+                             name.startswith(prefixes)):
+            raise ValueError(
+                "extra argument %s is not allowed: the plugin sets it "
+                "itself or it changes the log" % name)
 
 
-def log_line(path, text, level='NOTICE'):
-    stamp = datetime.datetime.now().strftime('%Y/%m/%d %H:%M:%S')
-    with open(path, 'a') as f:
+def log_line(path: str, text: str, level: str = "NOTICE") -> None:
+    stamp = datetime.datetime.now().strftime("%Y/%m/%d %H:%M:%S")
+    with open(path, "a", encoding="utf-8") as f:
         for line in text.splitlines():
-            f.write('%s %-6s: %s\n' % (stamp, level, line))
+            f.write("%s %-6s: %s\n" % (stamp, level, line))
 
 
-def summary(job, result, status):
-    path = job.get('summarylog')
+def job_name(job: Job) -> str:
+    return CONTROL_RE.sub(" ", job.get("comment") or job["uuid"])
+
+
+def append_summary(job: Job, result: str, status: dict) -> None:
+    """One line per finished run, for Diagnostics > System Logs."""
+    path = job.get("summarylog")
     if not path:
         return
-    stamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    name = re.sub(r'[\x00-\x1f\x7f\]]', ' ', job.get('comment') or job['uuid'])
-    line = '%s [%s] %s copied=%s deleted=%s errors=%s bytes=%s duration=%ss exit=%s\n' % (
-        stamp, name, result, status.get('copied', 0), status.get('deleted', 0),
-        status.get('errors', 0), status.get('bytes', 0), status.get('duration', 0),
-        status.get('exitcode'))
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    line = ("%s [%s] %s copied=%s deleted=%s errors=%s bytes=%s "
+            "duration=%ss exit=%s\n") % (
+        stamp, job_name(job).replace("]", " "), result,
+        status.get("copied", 0), status.get("deleted", 0),
+        status.get("errors", 0), status.get("bytes", 0),
+        status.get("duration", 0), status.get("exitcode"))
     try:
-        with open(path, 'a') as f:
+        with open(path, "a", encoding="utf-8") as f:
             f.write(line)
     except OSError:
         pass
 
 
-def is_mounted(path):
-    """True when `path` is itself a mount point (an unmounted disk leaves an empty dir)."""
+def is_mounted(path: str) -> bool:
+    """
+    True when `path` is itself a mount point (an unmounted disk leaves an
+    empty directory behind).
+    """
     path = os.path.realpath(path)
     return os.path.isdir(path) and os.path.ismount(path)
 
 
-def source_problem(job):
+def source_problem(job: Job) -> str:
     """Why the source cannot be used, or '' when it can."""
-    mnt = os.path.realpath(job['mountpoint'])
+    mnt = os.path.realpath(job["mountpoint"])
     if not is_mounted(mnt):
-        return 'Source not available: the file system at %s is not mounted.' % job['mountpoint']
-    src = os.path.realpath(job['source'])
+        return ("Source not available: the file system at %s is not "
+                "mounted." % job["mountpoint"])
+    src = os.path.realpath(job["source"])
     if not os.path.isdir(src):
-        return 'Source not available: %s is not a folder.' % job['source']
+        return "Source not available: %s is not a folder." % job["source"]
     if os.path.commonpath([src, mnt]) != mnt:
-        return 'Source %s leads outside its file system (%s).' % (job['source'], mnt)
-    return ''
+        return "Source %s leads outside its file system (%s)." % (
+            job["source"], mnt)
+    return ""
 
 
-def uptime():
+def uptime() -> float:
     try:
-        with open('/proc/uptime') as f:
+        with open("/proc/uptime", encoding="ascii") as f:
             return float(f.read().split()[0])
     except (OSError, ValueError, IndexError):
         return BOOT_WINDOW + 1
 
 
-def segment_start(logfile, marker, offset):
-    """Byte offset of this run's marker line; survives a copytruncate rotation."""
+def segment_start(logfile: str, marker: bytes, offset: int) -> int:
+    """
+    The byte offset of this run's marker line. Survives a copytruncate
+    rotation during the run.
+    """
     pos, found = 0, None
     try:
-        with open(logfile, 'rb') as f:
+        with open(logfile, "rb") as f:
             for raw in f:
                 if marker in raw:
                     found = pos
@@ -158,223 +200,273 @@ def segment_start(logfile, marker, offset):
         return offset
     if found is not None:
         return found
-    # The marker was rotated away: everything in the file now is this run's.
+    # The marker was rotated away: everything in the file now is this
+    # run's.
     return 0 if pos < offset else offset
 
 
-def parse_segment(logfile, start):
-    """Counts from the part of the log written by this run."""
-    counts = {'copied': 0, 'deleted': 0, 'errors': 0, 'bytes': 0, 'checks': 0,
-              'transferred': 0, 'lasterror': ''}
-    stats = {}
+def parse_stats_line(line: str, stats: dict[str, int]) -> None:
+    for key, regex in STATS_RES:
+        m = regex.match(line)
+        if m:
+            if key == "bytes":
+                stats[key] = int(float(m.group(1)) *
+                                 UNITS.get(m.group(2), 1))
+            else:
+                stats[key] = int(m.group(1))
+            return
+
+
+def parse_segment(logfile: str, start: int) -> dict:
+    """The counts of the part of the log written by this run."""
+    counts: dict[str, Any] = {
+        "copied": 0, "deleted": 0, "errors": 0, "bytes": 0, "checks": 0,
+        "transferred": 0, "lasterror": "",
+    }
+    stats: dict[str, int] = {}
     try:
-        with open(logfile, 'r', errors='replace') as f:
+        with open(logfile, encoding="utf-8", errors="replace") as f:
             f.seek(start)
             for raw in f:
-                line = raw.rstrip('\n')
+                line = raw.rstrip("\n")
                 m = LINE_RE.match(line)
                 if m:
                     level, msg = m.group(1), m.group(2)
-                    if level == 'ERROR':
-                        counts['errors'] += 1
-                        counts['lasterror'] = msg[:500]
-                    if ': Copied (' in msg:
-                        counts['copied'] += 1
-                    elif msg.endswith(': Deleted'):
-                        counts['deleted'] += 1
+                    if level == "ERROR":
+                        counts["errors"] += 1
+                        counts["lasterror"] = msg[:500]
+                    if ": Copied (" in msg:
+                        counts["copied"] += 1
+                    elif msg.endswith(": Deleted"):
+                        counts["deleted"] += 1
                     continue
-                # Lines of rclone's stats block (no timestamp).
-                line = line.strip()
-                for key, rx in (('bytes', BYTES_RE), ('transferred', FILES_RE),
-                                ('errors', ERRORS_RE), ('checks', CHECKS_RE),
-                                ('deleted', DELETED_RE)):
-                    sm = rx.match(line)
-                    if sm:
-                        if key == 'bytes':
-                            stats[key] = int(float(sm.group(1)) * UNITS.get(sm.group(2), 1))
-                        else:
-                            stats[key] = int(sm.group(1))
-                        break
+                # A line of rclone's stats block (no timestamp).
+                parse_stats_line(line.strip(), stats)
     except OSError:
         return counts
-    # The final stats block is the most exact source; per-line counts fill in.
-    counts['bytes'] = stats.get('bytes', 0)
-    counts['checks'] = stats.get('checks', 0)
-    counts['transferred'] = stats.get('transferred', counts['copied'])
-    counts['deleted'] = max(counts['deleted'], stats.get('deleted', 0))
-    counts['errors'] = max(counts['errors'], stats.get('errors', 0))
+    # The final stats block is the most exact source; the per-line counts
+    # fill in.
+    counts["bytes"] = stats.get("bytes", 0)
+    counts["checks"] = stats.get("checks", 0)
+    counts["transferred"] = stats.get("transferred", counts["copied"])
+    counts["deleted"] = max(counts["deleted"], stats.get("deleted", 0))
+    counts["errors"] = max(counts["errors"], stats.get("errors", 0))
     return counts
 
 
-def tail_segment(logfile, start, lines=60):
+def tail_segment(logfile: str, start: int, lines: int = 60) -> str:
     try:
-        with open(logfile, 'r', errors='replace') as f:
+        with open(logfile, encoding="utf-8", errors="replace") as f:
             f.seek(start)
-            return ''.join(collections.deque(f, maxlen=lines))
+            return "".join(collections.deque(f, maxlen=lines))
     except OSError:
-        return ''
+        return ""
 
 
-def send_mail(job, status, logtext):
-    name = re.sub(r'[\x00-\x1f\x7f]', ' ', job.get('comment') or job['uuid'])
-    subject = 'rclone job failed: %s' % name
-    body = ('The rclone job "%s" (%s -> %s:%s) ended with result "%s" (exit code %s).\n'
-            '%s\n\nLast lines of its log (%s):\n\n%s' % (
-                name, job['source'], job['remote'], job['remotepath'], status['result'],
-                status.get('exitcode'), status.get('message', ''), job['logfile'], logtext))
+def send_mail(job: Job, status: dict, logtext: str) -> None:
+    name = job_name(job)
+    body = ('The rclone job "%s" (%s -> %s:%s) ended with result "%s" '
+            "(exit code %s).\n%s\n\nLast lines of its log (%s):\n\n%s") % (
+        name, job["source"], job["remote"], job["remotepath"],
+        status["result"], status.get("exitcode"),
+        status.get("message", ""), job["logfile"], logtext)
     try:
-        subprocess.run(['mail', '-E', '-s', subject, 'root'], input=body.encode(),
-                       timeout=60, check=False,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(
+            ["mail", "-E", "-s", "rclone job failed: %s" % name, "root"],
+            input=body.encode(), timeout=60, check=False,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
         pass
 
 
-def build_command(job, reserved):
-    check_extra_args(job.get('extraargs', []), reserved)
-    target = '%s:%s' % (job['remote'], job['remotepath'])
-    cmd = [RCLONE, job['mode'], job['source'], target,
-           '--config', job['configfile'],
-           '--log-file', job['logfile'],
-           '--log-level', 'INFO',
-           '--stats', '5m']
-    if job.get('bwlimit'):
-        cmd += ['--bwlimit', job['bwlimit']]
-    if job.get('fastlist'):
-        cmd.append('--fast-list')
-    if job.get('excludefile'):
-        cmd += ['--exclude-from', job['excludefile']]
-    cmd += job.get('extraargs', [])
-    return cmd
+def build_command(job: Job,
+                  reserved: tuple[set[str], tuple[str, ...]]) -> list[str]:
+    check_extra_args(job.get("extraargs", []), reserved)
+    cmd = [RCLONE, job["mode"], job["source"],
+           "%s:%s" % (job["remote"], job["remotepath"]),
+           "--config", job["configfile"],
+           "--log-file", job["logfile"],
+           "--log-level", "INFO",
+           "--stats", "5m"]
+    if job.get("bwlimit"):
+        cmd += ["--bwlimit", job["bwlimit"]]
+    if job.get("fastlist"):
+        cmd.append("--fast-list")
+    if job.get("excludefile"):
+        cmd += ["--exclude-from", job["excludefile"]]
+    return cmd + job.get("extraargs", [])
 
 
-def main():
-    # Handlers first: a stop during the checks must still be recorded.
-    state = {'stopped': False, 'proc': None}
+class Run:  # pylint: disable=too-many-instance-attributes
+    """One run of a job: its log segment, its status file, its process."""
 
-    def on_term(signum, frame):
-        state['stopped'] = True
-        if state['proc'] is not None:
+    def __init__(self, job: Job):
+        self.job = job
+        self.logfile: str = job["logfile"]
+        self.statusfile: str = job["statusfile"]
+        self.timelimit = max(1, int(job.get("timeout", 12))) * \
+            SECONDS_PER_HOUR
+        self.stopped = False
+        self.proc: Optional[subprocess.Popen] = None
+        self.start = now()
+        self.marker = "===== run %s.%d %s =====" % (
+            job["uuid"], os.getpid(), self.start)
+        self.offset = 0
+        self.status: dict[str, Any] = {}
+
+    def on_term(self, _signum: int, _frame: Any) -> None:
+        """A stop: forward it to rclone, record "stopped" afterwards."""
+        self.stopped = True
+        if self.proc is not None:
             try:
-                state['proc'].send_signal(signal.SIGTERM)
+                self.proc.send_signal(signal.SIGTERM)
             except OSError:
                 pass
 
-    signal.signal(signal.SIGTERM, on_term)
-    signal.signal(signal.SIGINT, on_term)
+    def begin(self) -> None:
+        os.makedirs(os.path.dirname(self.logfile), exist_ok=True)
+        with open(self.logfile, "a", encoding="utf-8"):
+            pass
+        os.chmod(self.logfile, 0o640)
+        self.offset = os.path.getsize(self.logfile)
+        job = self.job
+        log_line(self.logfile, "%s %s %s -> %s:%s" % (
+            self.marker, job["mode"], job["source"], job["remote"],
+            job["remotepath"]))
+        self.status = {
+            "state": "running", "result": "running", "start": self.start,
+            "end": 0, "duration": 0, "exitcode": None, "pid": os.getpid(),
+            "previous": read_json(self.statusfile).get("result", ""),
+        }
+        write_json(self.statusfile, self.status)
 
-    if len(sys.argv) != 2 or not UUID_RE.match(sys.argv[1]):
-        print('usage: omv-rclone-run <job uuid>', file=sys.stderr)
-        return 2
-    uuid = sys.argv[1]
-    job = read_json(os.path.join(STATE_DIR, 'jobs', uuid + '.json'))
-    if job.get('uuid') != uuid:
-        print('no job file for %s; apply the configuration first' % uuid, file=sys.stderr)
-        return 2
-    statusfile = job['statusfile']
-    logfile = job['logfile']
-    previous = read_json(statusfile)
-    timelimit = max(1, int(job.get('timeout', 12))) * SECONDS_PER_HOUR
-
-    os.makedirs(os.path.dirname(logfile), exist_ok=True)
-    open(logfile, 'a').close()
-    os.chmod(logfile, 0o640)
-    offset = os.path.getsize(logfile)
-    start = now()
-    marker = '===== run %s.%d %s =====' % (uuid, os.getpid(), start)
-    log_line(logfile, '%s %s %s -> %s:%s' % (marker, job['mode'], job['source'],
-                                             job['remote'], job['remotepath']))
-    status = {'state': 'running', 'result': 'running', 'start': start, 'end': 0,
-              'duration': 0, 'exitcode': None, 'pid': os.getpid(),
-              'previous': previous.get('result', '')}
-    write_json(statusfile, status)
-
-    def finish(result, exitcode, message=''):
-        seg = segment_start(logfile, marker.encode(), offset)
-        counts = parse_segment(logfile, seg)
+    def finish(self, result: str, exitcode: Optional[int],
+               message: str = "") -> None:
+        seg = segment_start(self.logfile, self.marker.encode(), self.offset)
+        counts = parse_segment(self.logfile, seg)
         end = now()
-        status.update(counts)
-        status.update({'state': 'idle', 'result': result, 'end': end,
-                       'duration': end - start, 'exitcode': exitcode, 'pid': 0,
-                       'message': message or counts.get('lasterror', '')})
-        if result == 'failed' and not status['message']:
-            # A fatal start-up error has no level; show the last log line.
-            lines = [l for l in tail_segment(logfile, seg, 5).splitlines() if l.strip()]
+        self.status.update(counts)
+        self.status.update({
+            "state": "idle", "result": result, "end": end,
+            "duration": end - self.start, "exitcode": exitcode, "pid": 0,
+            "message": message or counts.get("lasterror", ""),
+        })
+        if result == "failed" and not self.status["message"]:
+            # A fatal start-up error has no level: show the last line.
+            lines = [line for line in
+                     tail_segment(self.logfile, seg, 5).splitlines()
+                     if line.strip()]
             if lines:
-                status['message'] = re.sub(r'^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} ', '',
-                                           lines[-1])[:500]
-        write_json(statusfile, status)
-        summary(job, result, status)
+                self.status["message"] = STAMP_RE.sub("", lines[-1])[:500]
+        write_json(self.statusfile, self.status)
+        append_summary(self.job, result, self.status)
         # A stop someone asked for is not a failure: no mail for it.
-        if result == 'failed' and job.get('sendemail'):
-            send_mail(job, status, tail_segment(logfile, seg))
+        if result == "failed" and self.job.get("sendemail"):
+            send_mail(self.job, self.status,
+                      tail_segment(self.logfile, seg))
 
-    def stopped_before_start():
-        log_line(logfile, 'Stopped on request.')
-        finish('stopped', 143, 'Stopped on request.')
+    def fail(self, exitcode: int, message: str) -> int:
+        log_line(self.logfile, message, "ERROR")
+        self.finish("failed", exitcode, message)
+        print(message, file=sys.stderr)
+        return exitcode
+
+    def stop_before_start(self) -> int:
+        log_line(self.logfile, "Stopped on request.")
+        self.finish("stopped", 143, "Stopped on request.")
         return 0
 
-    # A sync from an unmounted folder would delete everything on the remote.
-    problem = source_problem(job)
-    if problem and uptime() < BOOT_WINDOW:
-        log_line(logfile, problem + ' Waiting up to %d s (just booted).' % BOOT_MOUNT_WAIT)
-        deadline = time.monotonic() + BOOT_MOUNT_WAIT
-        while problem and time.monotonic() < deadline and not state['stopped']:
-            time.sleep(10)
-            problem = source_problem(job)
-    if state['stopped']:
-        return stopped_before_start()
-    if problem:
-        log_line(logfile, problem, 'ERROR')
-        finish('failed', 3, problem)
-        print(problem, file=sys.stderr)
-        return 3
+    def wait_for_source(self) -> str:
+        """
+        A sync from an unmounted folder would delete everything on the
+        remote, so the source must be there. Right after boot, wait for it.
+        """
+        problem = source_problem(self.job)
+        if problem and uptime() < BOOT_WINDOW:
+            log_line(self.logfile, problem +
+                     " Waiting up to %d s (just booted)." % BOOT_MOUNT_WAIT)
+            deadline = time.monotonic() + BOOT_MOUNT_WAIT
+            while problem and time.monotonic() < deadline and \
+                    not self.stopped:
+                time.sleep(10)
+                problem = source_problem(self.job)
+        return problem
 
-    try:
-        cmd = build_command(job, reserved_options())
-    except ValueError as e:
-        log_line(logfile, str(e), 'ERROR')
-        finish('failed', 2, str(e))
-        print(e, file=sys.stderr)
-        return 2
-    if state['stopped']:
-        return stopped_before_start()
-
-    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                            stderr=subprocess.PIPE)
-    state['proc'] = proc
-    timed_out = False
-    try:
-        _, err = proc.communicate(timeout=timelimit)
-    except subprocess.TimeoutExpired:
-        timed_out = True
-        proc.terminate()
+    def run_rclone(self, cmd: list[str]) -> tuple[Optional[int], bool]:
+        """Run rclone within the time limit: (exit code, timed out)."""
+        self.proc = subprocess.Popen(  # pylint: disable=consider-using-with
+            cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE)
+        timed_out = False
         try:
-            _, err = proc.communicate(timeout=60)
+            _, err = self.proc.communicate(timeout=self.timelimit)
         except subprocess.TimeoutExpired:
-            proc.kill()
-            _, err = proc.communicate()
-    code = proc.returncode
-    if code is not None and code < 0:  # killed by a signal: shell convention
-        code = 128 - code
-    if err:
-        # rclone prints only fatal start-up errors to stderr when --log-file is set.
-        log_line(logfile, err.decode(errors='replace').strip(), 'ERROR')
-    if timed_out:
-        msg = 'Time limit of %d h reached; the run was stopped.' % (timelimit // SECONDS_PER_HOUR)
-        log_line(logfile, msg, 'ERROR')
-        finish('failed', code, msg)
-        return 1
-    if state['stopped']:
-        log_line(logfile, 'Stopped on request.')
-        finish('stopped', code, 'Stopped on request.')
-        return 0
-    if code == 0:
-        finish('success', 0)
-        return 0
-    finish('failed', code)
-    return code if code and code > 0 else 1
+            timed_out = True
+            self.proc.terminate()
+            try:
+                _, err = self.proc.communicate(timeout=60)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                _, err = self.proc.communicate()
+        code = self.proc.returncode
+        if code is not None and code < 0:  # a signal: shell convention
+            code = 128 - code
+        if err:
+            # With --log-file, rclone prints only fatal start-up errors to
+            # stderr.
+            log_line(self.logfile, err.decode(errors="replace").strip(),
+                     "ERROR")
+        return code, timed_out
+
+    def execute(self) -> int:  # pylint: disable=too-many-return-statements
+        self.begin()
+        problem = self.wait_for_source()
+        if self.stopped:
+            return self.stop_before_start()
+        if problem:
+            return self.fail(3, problem)
+        try:
+            cmd = build_command(self.job, reserved_options())
+        except ValueError as e:
+            return self.fail(2, str(e))
+        if self.stopped:
+            return self.stop_before_start()
+        code, timed_out = self.run_rclone(cmd)
+        if timed_out:
+            msg = "Time limit of %d h reached; the run was stopped." % (
+                self.timelimit // SECONDS_PER_HOUR)
+            log_line(self.logfile, msg, "ERROR")
+            self.finish("failed", code, msg)
+            return 1
+        if self.stopped:
+            log_line(self.logfile, "Stopped on request.")
+            self.finish("stopped", code, "Stopped on request.")
+            return 0
+        if code == 0:
+            self.finish("success", 0)
+            return 0
+        self.finish("failed", code)
+        return code if code and code > 0 else 1
 
 
-if __name__ == '__main__':
+def main(argv: Optional[list[str]] = None) -> int:
+    argv = sys.argv if argv is None else argv
+    if len(argv) != 2 or not UUID_RE.match(argv[1]):
+        print("usage: omv-rclone-run <job uuid>", file=sys.stderr)
+        return 2
+    uuid = argv[1]
+    job = read_json(os.path.join(STATE_DIR, "jobs", uuid + ".json"))
+    if job.get("uuid") != uuid:
+        print("no job file for %s; apply the configuration first" % uuid,
+              file=sys.stderr)
+        return 2
+    run = Run(job)
+    # Handlers before any check: a stop while waiting for the source must
+    # still be recorded.
+    signal.signal(signal.SIGTERM, run.on_term)
+    signal.signal(signal.SIGINT, run.on_term)
+    return run.execute()
+
+
+if __name__ == "__main__":
     sys.exit(main())

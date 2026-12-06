@@ -156,7 +156,8 @@ class LogSegment(unittest.TestCase):
         # copytruncate emptied the file mid-run: what is left is this run's.
         with open(self.log, 'w') as f:
             f.write('2026/12/06 05:00:04 INFO  : a.txt: Copied (new)\n')
-        self.assertEqual(runner.segment_start(self.log, b'===== run X.9', 10 ** 6), 0)
+        self.assertEqual(runner.segment_start(
+            self.log, b'===== run X.9', 10 ** 6), 0)
 
     def test_tail(self):
         start = runner.segment_start(self.log, b'===== run NEW.2', 0)
@@ -228,7 +229,8 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(proc.wait(20), 0)
         st = self.status()
         self.assertEqual(st['result'], 'success')
-        self.assertEqual((st['copied'], st['deleted'], st['errors']), (1, 1, 0))
+        self.assertEqual(
+            (st['copied'], st['deleted'], st['errors']), (1, 1, 0))
         self.assertEqual(st['bytes'], 2048)
         with open(self.args) as f:
             args = f.read().split()
@@ -237,7 +239,8 @@ class EndToEnd(unittest.TestCase):
             self.assertIn(flag, args)
         with open(self.summary) as f:
             line = f.read()
-        self.assertRegex(line, r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \[Test job\] success copied=1 ')
+        self.assertRegex(
+            line, r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \[Test job\] success copied=1 ')
 
     def test_failure(self):
         self.write_job()
