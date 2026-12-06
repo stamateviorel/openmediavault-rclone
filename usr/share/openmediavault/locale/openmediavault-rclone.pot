@@ -1,0 +1,342 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the openmediavault-rclone package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: openmediavault-rclone\n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, php-format
+msgid "1st of the month at %s"
+msgstr ""
+
+msgid "A disabled job is never started by its schedule; Run now still works."
+msgstr ""
+
+msgid "A remote is created once with <code>rclone config</code> as root in a terminal (for example Services > WeTTY), because most cloud providers need a browser login. Jobs can then use it. This page only lists the remotes; it never shows their credentials."
+msgstr ""
+
+msgid "A run still busy after this time is stopped and reported as failed."
+msgstr ""
+
+msgid "A systemd OnCalendar value, for example <code>Mon..Fri *-*-* 22:30:00</code> or <code>*-*-* 00/6:00:00</code>."
+msgstr ""
+
+msgid "Advanced. Added as-is to the rclone command, for example <code>--transfers 4 --drive-chunk-size 64M</code>. A wrong option makes every run fail; options the plugin sets itself (config, log, bandwidth, exclude) are refused."
+msgstr ""
+
+msgid "Bandwidth limit"
+msgstr ""
+
+msgid "Calendar expression"
+msgstr ""
+
+msgid "Catch up missed runs"
+msgstr ""
+
+msgid "Checked"
+msgstr ""
+
+msgid "Configuration file"
+msgstr ""
+
+msgid "Copied"
+msgstr ""
+
+msgid "Copy - only add and update files, never delete on the remote"
+msgstr ""
+
+msgid "Create"
+msgstr ""
+
+msgid "Created rclone job."
+msgstr ""
+
+msgid "Custom (systemd calendar expression)"
+msgstr ""
+
+msgid "Daily"
+msgstr ""
+
+#, php-format
+msgid "Daily at %s"
+msgstr ""
+
+msgid "Date & Time"
+msgstr ""
+
+msgid "Deleted"
+msgstr ""
+
+msgid "Destination"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "Duration"
+msgstr ""
+
+msgid "E-mail on failure"
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Errors"
+msgstr ""
+
+msgid "Exclude"
+msgstr ""
+
+msgid "Extra rclone options"
+msgstr ""
+
+msgid "Failed"
+msgstr ""
+
+msgid "Fewer API calls on remotes that support it (Google Drive, S3, ...), at the cost of more memory."
+msgstr ""
+
+msgid "Folder on the remote, for example <code>NAS_Backup</code>. Empty = the root of the remote."
+msgstr ""
+
+msgid "HH:MM, 24 hours. For hourly jobs only the minutes count."
+msgstr ""
+
+msgid "Hourly"
+msgstr ""
+
+#, php-format
+msgid "Hourly at :%s"
+msgstr ""
+
+msgid "Interrupted"
+msgstr ""
+
+#, php-format
+msgid "Invalid schedule '%s': %s"
+msgstr ""
+
+msgid "Job"
+msgstr ""
+
+msgid "Jobs"
+msgstr ""
+
+msgid "Last end"
+msgstr ""
+
+msgid "Last run"
+msgstr ""
+
+msgid "Last start"
+msgstr ""
+
+msgid "Log"
+msgstr ""
+
+msgid "Mails the last lines of the log to root when a run fails (needs System > Notification to be set up)."
+msgstr ""
+
+msgid "Message"
+msgstr ""
+
+msgid "Mode"
+msgstr ""
+
+#, php-format
+msgid "Mondays at %s"
+msgstr ""
+
+msgid "Monthly (on the 1st)"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Never run"
+msgstr ""
+
+msgid "Next run"
+msgstr ""
+
+msgid "No log yet: this job has not run."
+msgstr ""
+
+msgid "One rclone filter pattern per line, for example <code>.recycle/**</code> or <code>*.tmp</code>. Files already on the remote that match are not deleted by an exclude (rclone keeps excluded files)."
+msgstr ""
+
+msgid "Optional folder inside the shared folder, for example <code>photos/2026</code>. Empty = the whole shared folder."
+msgstr ""
+
+msgid "Options"
+msgstr ""
+
+msgid "Path on the remote"
+msgstr ""
+
+msgid "Rclone"
+msgstr ""
+
+msgid "Rclone - Jobs"
+msgstr ""
+
+msgid "Rclone jobs"
+msgstr ""
+
+msgid "Remote"
+msgstr ""
+
+msgid "Remote usage"
+msgstr ""
+
+msgid "Remotes"
+msgstr ""
+
+msgid "Remotes are created with <code>rclone config</code> in a terminal; see the Remotes page."
+msgstr ""
+
+msgid "Result"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "Run now"
+msgstr ""
+
+msgid "Running"
+msgstr ""
+
+msgid "Schedule"
+msgstr ""
+
+msgid "Select a remote ..."
+msgstr ""
+
+msgid "Shared folder"
+msgstr ""
+
+msgid "Shown in the job list, the dashboard and the failure e-mail."
+msgstr ""
+
+msgid "Shows the last result of every rclone job."
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Start this job now? It runs in the background; this page shows its state."
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "Stop this running job? Files already transferred stay on the remote."
+msgstr ""
+
+msgid "Stopped"
+msgstr ""
+
+msgid "Sub-folder"
+msgstr ""
+
+msgid "Success"
+msgstr ""
+
+msgid "Sync - make the remote identical (deletes files that are gone from the source)"
+msgstr ""
+
+msgid "Sync is a mirror, not a versioned backup: a file deleted here is deleted on the remote at the next run."
+msgstr ""
+
+msgid "The job has been started."
+msgstr ""
+
+msgid "The job is being stopped."
+msgstr ""
+
+#, php-format
+msgid "The option %s is not allowed: the plugin sets it itself or it changes the log."
+msgstr ""
+
+#, php-format
+msgid "The remote '%s' does not exist in %s."
+msgstr ""
+
+#, php-format
+msgid "The remote '%s' does not exist."
+msgstr ""
+
+#, php-format
+msgid "The schedule '%s' never runs again."
+msgstr ""
+
+msgid "The sub-folder may not contain '..'."
+msgstr ""
+
+msgid "This job has not been applied yet. Apply the pending configuration changes first."
+msgstr ""
+
+msgid "Time"
+msgstr ""
+
+msgid "Time limit (hours)"
+msgstr ""
+
+msgid "Transferred"
+msgstr ""
+
+msgid "Type"
+msgstr ""
+
+msgid "Updated rclone job."
+msgstr ""
+
+msgid "Usage (rclone about)"
+msgstr ""
+
+msgid "Use --fast-list"
+msgstr ""
+
+msgid "Use HH:MM, for example 05:00."
+msgstr ""
+
+#, php-format
+msgid "Use the long form of %s (for example --max-depth=-1 instead of a separate value starting with '-')."
+msgstr ""
+
+msgid "Weekly (Mondays)"
+msgstr ""
+
+msgid "When the NAS was off at the scheduled time, run the job once at the next boot."
+msgstr ""
+
+msgid "n/a"
+msgstr ""
+
+msgid "never"
+msgstr ""
+
+msgid "not scheduled"
+msgstr ""
+
+msgid "rclone --bwlimit value, for example <code>10M</code> (10 MiB/s) or <code>08:00,2M 19:00,off</code>. Empty = no limit."
+msgstr ""
+
+msgid "rclone sync jobs"
+msgstr ""
