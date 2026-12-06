@@ -4,12 +4,12 @@ XB-Plugin-Section: backup
 Priority: optional
 Maintainer: stamateviorel <stamateviorel@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13)
-Standards-Version: 4.6.2
+Standards-Version: 4.7.2
 Rules-Requires-Root: no
 
 Package: openmediavault-rclone
 Architecture: all
-Depends: openmediavault (>= 7.0),
+Depends: openmediavault (>= 8),
          rclone,
          python3,
          ${misc:Depends}

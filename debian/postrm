@@ -9,9 +9,10 @@ case "$1" in
     purge)
         dpkg-trigger update-workbench || :
         omv_config_delete "/config/services/rclone"
-        # Job files and run status. The logs stay, like other packages'
-        # logs; rclone.conf (remotes, tokens) is never touched.
-        rm -rf /var/lib/openmediavault/rclone
+        # Job files, run status and logs. rclone.conf (remotes, tokens)
+        # is never touched.
+        rm -rf "${OMV_RCLONE_STATE_DIR:-/var/lib/openmediavault/rclone}"
+        rm -rf "${OMV_RCLONE_LOG_DIR:-/var/log/openmediavault-rclone}"
     ;;
 
     remove)

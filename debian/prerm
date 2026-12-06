@@ -12,6 +12,8 @@ case "$1" in
             name=$(basename "${unit}")
             systemctl disable --now "${name}" >/dev/null 2>&1 || :
             rm -f "${unit}"
+            # A unit that ended "failed" stays listed until it is reset.
+            systemctl reset-failed "${name}" >/dev/null 2>&1 || :
         done
         systemctl daemon-reload >/dev/null 2>&1 || :
     ;;

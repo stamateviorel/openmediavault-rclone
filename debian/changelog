@@ -1,3 +1,16 @@
+openmediavault-rclone (8.0.0) stable; urgency=medium
+
+  * Port to openmediavault 8 (Synchrony, Debian 13 trixie).
+  * The job's time limit is enforced by the runner and recorded as failed.
+  * Extra options are checked against one shared list (short options,
+    --stats*, --log-*, --dump*, --rc* refused).
+  * A run right after boot waits for its file system.
+  * Unit labels can no longer carry line breaks or backslashes.
+  * Custom schedules that never elapse are refused.
+  * Translation template (.pot) and tests.
+
+ -- stamateviorel <stamateviorel@users.noreply.github.com>  Sun, 06 Dec 2026 10:17:24 +0100
+
 openmediavault-rclone (7.0.0) stable; urgency=medium
 
   * Initial release: rclone sync/copy jobs with systemd timers, status,
