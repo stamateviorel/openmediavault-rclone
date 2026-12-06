@@ -41,13 +41,14 @@ data:
         prop: mode
         flexGrow: 1
         sortable: true
+        hidden: true
       - name: '_("Schedule")'
         prop: scheduletext
         flexGrow: 2
         sortable: false
       - name: '_("Result")'
         prop: result
-        flexGrow: 1
+        flexGrow: 2
         sortable: true
         cellTemplateName: chip
         cellTemplateConfig:
@@ -106,6 +107,7 @@ data:
         cellTemplateName: binaryUnit
         flexGrow: 1
         sortable: true
+        hidden: true
       - name: '_("Checked")'
         prop: checks
         flexGrow: 1
