@@ -10,6 +10,17 @@ without review, and that includes AI-written PR texts and replies the author
 did not check. The texts below are DRAFTS: read the code, rewrite them in
 your own words, and only then send them.
 
+## Status (06/12/2026)
+
+- Issue opened: https://github.com/openmediavault/openmediavault/issues/2355
+  (account stamateviorel), waiting for the maintainer.
+- Fork: https://github.com/stamateviorel/openmediavault, cloned at
+  `/home/server/openmediavault-upstream` (remote `upstream` = the original),
+  branch `rclone-plugin` = the exported commit with `Fixes: #2355` and
+  `Assisted-by`, NOT signed off and NOT pushed.
+- Left for the contributor: sign the CLA, `git commit --amend -s` in that
+  clone, then push the branch and open the PR (steps 5-6).
+
 ## Steps
 
 1. Sign the CLA online (CONTRIBUTING.md, via GitHub).
