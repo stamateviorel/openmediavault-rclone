@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env dash
 
 set -e
 
@@ -6,26 +6,26 @@ set -e
 . /usr/share/openmediavault/scripts/helper-functions
 
 case "$1" in
-    configure)
-        dpkg-trigger update-workbench
+	configure)
+		dpkg-trigger update-workbench
 
-        echo "Updating configuration database ..."
-        omv-confdbadm create "conf.service.rclone"
-        if [ -n "$2" ]; then
-            omv-confdbadm migrate "conf.service.rclone" "${2}"
-        fi
+		echo "Updating configuration database ..."
+		omv-confdbadm create "conf.service.rclone"
+		if [ -n "$2" ]; then
+			omv-confdbadm migrate "conf.service.rclone" "${2}"
+		fi
 
-        # Only this plugin's own state, never a global deploy.
-        omv-salt deploy run rclone || :
-    ;;
+		# Only this plugin's own state, never a global deploy.
+		omv-salt deploy run rclone || :
+	;;
 
-    abort-upgrade|abort-remove|abort-deconfigure)
-    ;;
+	abort-upgrade|abort-remove|abort-deconfigure)
+	;;
 
-    *)
-        echo "postinst called with unknown argument" >&2
-        exit 1
-    ;;
+	*)
+		echo "postinst called with unknown argument" >&2
+		exit 1
+	;;
 esac
 
 #DEBHELPER#

@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: openmediavault-rclone
-Source: https://github.com/OpenMediaVault-Plugin-Developers
+Source: https://www.openmediavault.org
 
 Files: *
 Copyright: 2026 stamateviorel <stamateviorel@users.noreply.github.com>

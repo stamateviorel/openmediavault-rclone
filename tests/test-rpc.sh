@@ -28,24 +28,24 @@ ok() { PASS=$((PASS + 1)); echo "  ok    $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "  FAIL  $1"; echo "        $2" | head -3; }
 
 cleanup() {
-    for uuid in "${CREATED[@]}"; do
-        rpc deleteJob "{\"uuid\":\"${uuid}\"}" >/dev/null
-    done
-    if [ "${WAS_DIRTY}" = "no" ]; then
-        omv-rpc -u admin Config applyChanges \
-            '{"modules":["rclone"],"force":false}' >/dev/null 2>&1
-    fi
+	for uuid in "${CREATED[@]}"; do
+		rpc deleteJob "{\"uuid\":\"${uuid}\"}" >/dev/null
+	done
+	if [ "${WAS_DIRTY}" = "no" ]; then
+		omv-rpc -u admin Config applyChanges \
+			'{"modules":["rclone"],"force":false}' >/dev/null 2>&1
+	fi
 }
 
 if [ "$(id -u)" -ne 0 ]; then
-    echo "Run as root." >&2
-    exit 2
+	echo "Run as root." >&2
+	exit 2
 fi
 grep -q '"rclone"' /var/lib/openmediavault/dirtymodules.json && WAS_DIRTY=yes || WAS_DIRTY=no
 trap cleanup EXIT
 
 SF=$(omv-rpc -u admin ShareMgmt getList '{"start":0,"limit":1}' |
-    python3 -I -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["uuid"])')
+	python3 -I -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["uuid"])')
 REMOTE=$(rpc enumerateRemotes | python3 -I -c 'import json,sys; print(json.load(sys.stdin)[0]["name"])')
 . /etc/default/openmediavault
 NEWUUID="${OMV_CONFIGOBJECT_NEW_UUID}"
@@ -53,44 +53,44 @@ echo "shared folder ${SF}, remote ${REMOTE}"
 
 # job JSON with overrides: job key=value ... (values are JSON)
 job() {
-    python3 -I - "$NEWUUID" "$SF" "$REMOTE" "$@" <<'EOF'
+	python3 -I - "$NEWUUID" "$SF" "$REMOTE" "$@" <<'EOF'
 import json, sys
 new, sf, remote, *pairs = sys.argv[1:]
 job = {"uuid": new, "enable": False, "comment": "rpc test", "sharedfolderref": sf,
-       "subpath": "", "remote": remote, "remotepath": "rpc-test", "mode": "copy",
-       "schedule": "daily", "time": "03:00", "oncalendar": "", "persistent": True,
-       "bwlimit": "", "fastlist": True, "timeout": 1, "excludes": "",
-       "extraargs": "", "sendemail": False}
+	   "subpath": "", "remote": remote, "remotepath": "rpc-test", "mode": "copy",
+	   "schedule": "daily", "time": "03:00", "oncalendar": "", "persistent": True,
+	   "bwlimit": "", "fastlist": True, "timeout": 1, "excludes": "",
+	   "extraargs": "", "sendemail": False}
 for pair in pairs:
-    key, value = pair.split("=", 1)
-    job[key] = json.loads(value)
+	key, value = pair.split("=", 1)
+	job[key] = json.loads(value)
 print(json.dumps(job))
 EOF
 }
 
 accept() {
-    local name="$1"; shift
-    local out
-    out=$(rpc setJob "$(job "$@")")
-    if uuid=$(echo "${out}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uuid"])' 2>/dev/null); then
-        CREATED+=("${uuid}")
-        LAST="${out}"
-        ok "${name}"
-    else
-        bad "${name}" "${out}"
-    fi
+	local name="$1"; shift
+	local out
+	out=$(rpc setJob "$(job "$@")")
+	if uuid=$(echo "${out}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uuid"])' 2>/dev/null); then
+		CREATED+=("${uuid}")
+		LAST="${out}"
+		ok "${name}"
+	else
+		bad "${name}" "${out}"
+	fi
 }
 
 refuse() {
-    local name="$1"; shift
-    local out
-    out=$(rpc setJob "$(job "$@")")
-    if echo "${out}" | python3 -I -c 'import json,sys; json.load(sys.stdin)["uuid"]' 2>/dev/null; then
-        CREATED+=("$(echo "${out}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uuid"])')")
-        bad "${name}" "accepted: ${out}"
-    else
-        ok "${name}"
-    fi
+	local name="$1"; shift
+	local out
+	out=$(rpc setJob "$(job "$@")")
+	if echo "${out}" | python3 -I -c 'import json,sys; json.load(sys.stdin)["uuid"]' 2>/dev/null; then
+		CREATED+=("$(echo "${out}" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["uuid"])')")
+		bad "${name}" "accepted: ${out}"
+	else
+		ok "${name}"
+	fi
 }
 
 field() { echo "${LAST}" | python3 -I -c "import json,sys; print(json.load(sys.stdin)[\"$1\"])"; }

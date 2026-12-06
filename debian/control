@@ -3,18 +3,16 @@ Section: net
 XB-Plugin-Section: backup
 Priority: optional
 Maintainer: stamateviorel <stamateviorel@users.noreply.github.com>
-Build-Depends: debhelper-compat (= 13)
-Standards-Version: 4.7.2
-Rules-Requires-Root: no
+Build-Depends: debhelper (>= 12), gettext
+Standards-Version: 3.9.6
+Homepage: https://www.openmediavault.org
 
 Package: openmediavault-rclone
 Architecture: all
-Depends: openmediavault (>= 8),
-         rclone,
-         python3,
-         ${misc:Depends}
-Description: rclone sync jobs for OpenMediaVault
- Schedule rclone sync or copy jobs from a shared folder to any rclone
- remote (Google Drive, OneDrive, S3, SFTP, ...). Each job runs as its own
- systemd service and timer; the web UI shows the state, the last result,
- the next run and the log of every job.
+Depends: openmediavault (>= 8.8.2), rclone, python3, ${misc:Depends}
+Priority: optional
+Description: openmediavault rclone plugin
+ Scheduled rclone sync or copy jobs from a shared folder to any rclone
+ remote (Google Drive, OneDrive, S3, SFTP, ...). Each job runs as its
+ own systemd service and timer; the web UI shows the state, the last
+ result, the next run and the log of every job.

@@ -17,8 +17,8 @@ PACKAGE=openmediavault-rclone
 POT_DIR=usr/share/openmediavault/locale
 POT=${POT_DIR}/${PACKAGE}.pot
 ARGS="--keyword=_ --output-dir=${POT_DIR} --output=${PACKAGE}.pot --force-po \
-    --no-location --no-wrap --sort-output --package-name=${PACKAGE} \
-    --from-code=UTF-8 --join-existing"
+	--no-location --no-wrap --sort-output --package-name=${PACKAGE} \
+	--from-code=UTF-8 --join-existing"
 
 mkdir -p "${POT_DIR}"
 : > "${POT}"
@@ -28,16 +28,16 @@ mkdir -p "${POT_DIR}"
 STUB=$(mktemp --suffix=.c)
 trap 'rm -f "${STUB}"' EXIT
 find usr/share/openmediavault/workbench -iname '*.yaml' -type f | sort | \
-    xargs -r python3 -I -c '
+	xargs -r python3 -I -c '
 import re, sys
 for path in sys.argv[1:]:
-    with open(path, encoding="utf-8") as f:
-        for m in re.finditer(r"_\(\"((?:[^\"\\\\]|\\\\.)*)\"\)", f.read()):
-            print("_(\"%s\");" % m.group(1))
+	with open(path, encoding="utf-8") as f:
+		for m in re.finditer(r"_\(\"((?:[^\"\\\\]|\\\\.)*)\"\)", f.read()):
+			print("_(\"%s\");" % m.group(1))
 ' > "${STUB}"
 xgettext ${ARGS} --language=C "${STUB}"
 find usr/share/openmediavault -iname '*.inc' -type f | sort | \
-    xargs -r xgettext ${ARGS} --language=PHP
+	xargs -r xgettext ${ARGS} --language=PHP
 # Like upstream: the '#, c-format' comments confuse Transifex.
 sed -i '/^#, c-format/d' "${POT}"
 # A stable file: no creation date, so it only changes when a string does.

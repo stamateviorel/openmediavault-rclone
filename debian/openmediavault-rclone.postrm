@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env dash
 
 set -e
 
@@ -6,26 +6,26 @@ set -e
 . /usr/share/openmediavault/scripts/helper-functions
 
 case "$1" in
-    purge)
-        dpkg-trigger update-workbench || :
-        omv_config_delete "/config/services/rclone"
-        # Job files, run status and logs. rclone.conf (remotes, tokens)
-        # is never touched.
-        rm -rf "${OMV_RCLONE_STATE_DIR:-/var/lib/openmediavault/rclone}"
-        rm -rf "${OMV_RCLONE_LOG_DIR:-/var/log/openmediavault-rclone}"
-    ;;
+	purge)
+		dpkg-trigger update-workbench || :
+		omv_config_delete "/config/services/rclone"
+		# Job files, run status and logs. rclone.conf (remotes, tokens)
+		# is never touched.
+		rm -rf "${OMV_RCLONE_STATE_DIR:-/var/lib/openmediavault/rclone}"
+		rm -rf "${OMV_RCLONE_LOG_DIR:-/var/log/openmediavault-rclone}"
+	;;
 
-    remove)
-        dpkg-trigger update-workbench || :
-    ;;
+	remove)
+		dpkg-trigger update-workbench || :
+	;;
 
-    upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
-    ;;
+	upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+	;;
 
-    *)
-        echo "postrm called with unknown argument \`$1'" >&2
-        exit 1
-    ;;
+	*)
+		echo "postrm called with unknown argument \`$1'" >&2
+		exit 1
+	;;
 esac
 
 #DEBHELPER#

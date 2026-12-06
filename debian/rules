@@ -1,4 +1,13 @@
 #!/usr/bin/make -f
 
+# Uncomment this to turn on verbose mode.
+#export DH_VERBOSE=1
+
+# The shared openmediavault build targets (omv_build_pot, omv_fix_php,
+# ...) when built inside the openmediavault source tree.
+ifneq ($(wildcard ../openmediavault.mk),)
+include ../openmediavault.mk
+endif
+
 %:
 	dh $@

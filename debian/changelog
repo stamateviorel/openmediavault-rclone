@@ -1,3 +1,11 @@
+openmediavault-rclone (8.0.1-1) stable; urgency=medium
+
+  * Follow the openmediavault coding and packaging conventions: the jobs
+    are stored as .//services/rclone/jobs/item, schedule and result are
+    translated in the UI, PSR-12 / PEP 8, tab-indented JSON and shell.
+
+ -- stamateviorel <stamateviorel@users.noreply.github.com>  Sun, 06 Dec 2026 10:44:43 +0100
+
 openmediavault-rclone (8.0.0) stable; urgency=medium
 
   * Port to openmediavault 8 (Synchrony, Debian 13 trixie).
