@@ -69,13 +69,14 @@ shell_syntax() {
 	local f rc=0
 	for f in debian/openmediavault-rclone.p* scripts/*.sh tests/*.sh \
 			usr/share/openmediavault/confdb/*.d/*.sh; do
+		[ -e "$f" ] || continue
 		bash -n "$f" || rc=1
 	done
 	return $rc
 }
 
 pot_complete() {
-	# Every _("...") of the YAML has an entry in the .pot (scripts/build-pot.sh).
+	# Every _("...") of the YAML has an entry in the .pot (omv_build_pot).
 	local pot=usr/share/openmediavault/locale/openmediavault-rclone.pot rc=0 m
 	while IFS= read -r m; do
 		grep -qF "msgid \"${m}\"" "${pot}" || { echo "  not in .pot: ${m}"; rc=1; }
