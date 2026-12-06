@@ -132,10 +132,10 @@ problems = []
 if r["laststart"] is not None: problems.append("laststart %r" % r["laststart"])
 if r["nextrun"] is not None: problems.append("nextrun %r (disabled job)" % r["nextrun"])
 if r["result"] != "never": problems.append("result %r" % r["result"])
-if not r["resulttext"]: problems.append("no resulttext")
-print("; ".join(problems))
-' "${CREATED[0]}")
-[ -z "${CHECK}" ] && ok "a job that never ran: null dates, result never, resulttext set" || bad "never-run job row" "${CHECK}"
+if r["scheduletime"] != "03:00": problems.append("scheduletime %r" % r["scheduletime"])
+print("; ".join(problems) or "OK")
+' "${CREATED[0]}" 2>&1)
+[ "${CHECK}" = "OK" ] && ok "a job that never ran: null dates, result never, scheduletime 03:00" || bad "never-run job row" "${CHECK}"
 
 echo
 echo "${PASS} passed, ${FAIL} failed"
