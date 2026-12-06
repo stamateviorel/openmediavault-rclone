@@ -232,7 +232,8 @@ def main():
                                            lines[-1])[:500]
         write_json(statusfile, status)
         summary(job, result, status)
-        if result != 'success' and job.get('sendemail'):
+        # A stop someone asked for is not a failure: no mail for it.
+        if result == 'failed' and job.get('sendemail'):
             send_mail(job, status, tail_segment(logfile, offset))
 
     # A sync from an unmounted folder would delete everything on the remote.
@@ -269,12 +270,14 @@ def main():
     signal.signal(signal.SIGINT, on_term)
     _, err = proc.communicate()
     code = proc.returncode
+    if code is not None and code < 0:  # killed by a signal: shell convention
+        code = 128 - code
     if err:
         # rclone prints only fatal start-up errors to stderr when --log-file is set.
         log_line(logfile, err.decode(errors='replace').strip())
     if stopped['flag']:
         log_line(logfile, 'Stopped on request.')
-        finish('stopped', code if code is not None else 143, 'Stopped on request.')
+        finish('stopped', code, 'Stopped on request.')
         return 0
     if code == 0:
         finish('success', 0)
