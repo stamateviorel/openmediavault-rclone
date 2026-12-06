@@ -1,25 +1,25 @@
 {
-  "comment": "rclone options a job's 'Extra rclone options' may not contain: the plugin sets them itself, they change what the log or the status says, or they open a server or print credentials. Read by omv-rclone-run and by the Rclone RPC service. Short options (-x) are refused separately.",
-  "options": [
-    "--config",
-    "--exclude-from",
-    "--bwlimit",
-    "--fast-list",
-    "--verbose",
-    "--quiet",
-    "--use-json-log",
-    "--progress",
-    "--dry-run",
-    "--interactive",
-    "--password-command",
-    "--ask-password"
-  ],
-  "prefixes": [
-    "--log-",
-    "--stats",
-    "--syslog",
-    "--dump",
-    "--rc",
-    "--metrics"
-  ]
+	"comment": "rclone options a job's 'Extra rclone options' may not contain: the plugin sets them itself, they change what the log or the status says, or they open a server or print credentials. Read by omv-rclone-run and by the Rclone RPC service. Short options (-x) are refused separately.",
+	"options": [
+		"--config",
+		"--exclude-from",
+		"--bwlimit",
+		"--fast-list",
+		"--verbose",
+		"--quiet",
+		"--use-json-log",
+		"--progress",
+		"--dry-run",
+		"--interactive",
+		"--password-command",
+		"--ask-password"
+	],
+	"prefixes": [
+		"--log-",
+		"--stats",
+		"--syslog",
+		"--dump",
+		"--rc",
+		"--metrics"
+	]
 }

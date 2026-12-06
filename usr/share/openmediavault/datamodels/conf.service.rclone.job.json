@@ -1,34 +1,97 @@
 {
-  "type": "config",
-  "id": "conf.service.rclone.job",
-  "title": "Rclone job",
-  "queryinfo": {
-    "xpath": "//services/rclone/jobs/job",
-    "iterable": true,
-    "idproperty": "uuid"
-  },
-  "properties": {
-    "uuid": { "type": "string", "format": "uuidv4" },
-    "enable": { "type": "boolean", "default": true },
-    "comment": { "type": "string", "default": "" },
-    "sharedfolderref": { "type": "string", "format": "uuidv4" },
-    "subpath": { "type": "string", "default": "" },
-    "remote": { "type": "string", "default": "" },
-    "remotepath": { "type": "string", "default": "" },
-    "mode": { "type": "string", "enum": ["sync", "copy"], "default": "sync" },
-    "schedule": {
-      "type": "string",
-      "enum": ["hourly", "daily", "weekly", "monthly", "custom"],
-      "default": "daily"
-    },
-    "time": { "type": "string", "default": "05:00" },
-    "oncalendar": { "type": "string", "default": "" },
-    "persistent": { "type": "boolean", "default": true },
-    "bwlimit": { "type": "string", "default": "" },
-    "fastlist": { "type": "boolean", "default": true },
-    "timeout": { "type": "integer", "minimum": 1, "maximum": 168, "default": 12 },
-    "excludes": { "type": "string", "default": "" },
-    "extraargs": { "type": "string", "default": "" },
-    "sendemail": { "type": "boolean", "default": true }
-  }
+	"type": "config",
+	"id": "conf.service.rclone.job",
+	"title": "Rclone job",
+	"queryinfo": {
+		"xpath": ".//services/rclone/jobs/item",
+		"iterable": true,
+		"idproperty": "uuid"
+	},
+	"properties": {
+		"uuid": {
+			"type": "string",
+			"format": "uuidv4"
+		},
+		"enable": {
+			"type": "boolean",
+			"default": true
+		},
+		"comment": {
+			"type": "string",
+			"default": ""
+		},
+		"sharedfolderref": {
+			"type": "string",
+			"format": "uuidv4"
+		},
+		"subpath": {
+			"type": "string",
+			"default": ""
+		},
+		"remote": {
+			"type": "string",
+			"default": ""
+		},
+		"remotepath": {
+			"type": "string",
+			"default": ""
+		},
+		"mode": {
+			"type": "string",
+			"enum": [
+				"sync",
+				"copy"
+			],
+			"default": "sync"
+		},
+		"schedule": {
+			"type": "string",
+			"enum": [
+				"hourly",
+				"daily",
+				"weekly",
+				"monthly",
+				"custom"
+			],
+			"default": "daily"
+		},
+		"time": {
+			"type": "string",
+			"default": "05:00"
+		},
+		"oncalendar": {
+			"type": "string",
+			"default": ""
+		},
+		"persistent": {
+			"type": "boolean",
+			"default": true
+		},
+		"bwlimit": {
+			"type": "string",
+			"default": ""
+		},
+		"fastlist": {
+			"type": "boolean",
+			"default": true
+		},
+		"timeout": {
+			"type": "integer",
+			"minimum": 1,
+			"maximum": 168,
+			"default": 12
+		},
+		"excludes": {
+			"type": "string",
+			"default": ""
+		},
+		"extraargs": {
+			"type": "string",
+			"default": ""
+		},
+		"sendemail": {
+			"type": "boolean",
+			"default": true
+		}
+	}
 }

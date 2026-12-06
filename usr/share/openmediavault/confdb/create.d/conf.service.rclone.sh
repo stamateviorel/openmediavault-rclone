@@ -18,11 +18,11 @@ SERVICE_XPATH_NAME="rclone"
 SERVICE_XPATH="/config/services/${SERVICE_XPATH_NAME}"
 
 if ! omv_config_exists "${SERVICE_XPATH}"; then
-    omv_config_add_node "/config/services" "${SERVICE_XPATH_NAME}"
+	omv_config_add_node "/config/services" "${SERVICE_XPATH_NAME}"
 fi
 
 if ! omv_config_exists "${SERVICE_XPATH}/jobs"; then
-    omv_config_add_node "${SERVICE_XPATH}" "jobs" ""
+	omv_config_add_node "${SERVICE_XPATH}" "jobs" ""
 fi
 
 exit 0
