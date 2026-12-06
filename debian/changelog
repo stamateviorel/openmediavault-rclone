@@ -1,3 +1,10 @@
+openmediavault-rclone (8.0.3-1) stable; urgency=medium
+
+  * The RPC service and the module live in the Engined\Rpc and
+    Engined\Module namespaces, as in the core plugins.
+
+ -- stamateviorel <stamateviorel@users.noreply.github.com>  Sun, 06 Dec 2026 11:02:40 +0100
+
 openmediavault-rclone (8.0.2-1) stable; urgency=medium
 
   * An upgrade marks the module dirty instead of deploying it from the

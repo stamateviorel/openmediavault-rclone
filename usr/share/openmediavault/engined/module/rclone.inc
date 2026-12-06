@@ -12,7 +12,9 @@
  * (at your option) any later version.
  */
 
-class OMVModuleRclone extends \OMV\Engine\Module\ServiceAbstract implements
+namespace Engined\Module;
+
+class Rclone extends \OMV\Engine\Module\ServiceAbstract implements
     \OMV\Engine\Notify\IListener
 {
     // The name is also the salt state: "omv-salt deploy run rclone".

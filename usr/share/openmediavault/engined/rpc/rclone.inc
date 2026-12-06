@@ -20,6 +20,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+namespace Engined\Rpc;
+
 class OMVRpcServiceRclone extends \OMV\Rpc\ServiceAbstract
 {
     public const UNIT_PREFIX = "openmediavault-rclone-";
