@@ -62,11 +62,19 @@ rclone_remove_files_{{ uuid }}:
       - "{{ state_dir | path_join('jobs', uuid ~ '.json') }}"
       - "{{ state_dir | path_join('jobs', uuid ~ '.exclude') }}"
       - "{{ state_dir | path_join('status', uuid ~ '.json') }}"
+      - "{{ log_dir | path_join(uuid ~ '.log') }}"
     - require:
       - service: rclone_remove_timer_{{ uuid }}
       - service: rclone_remove_service_{{ uuid }}
-    - require_in:
+    - onchanges_in:
       - cmd: rclone_systemctl_daemon_reload
+
+# A unit that ended in "failed" stays listed by systemd until it is reset.
+rclone_reset_failed_{{ uuid }}:
+  cmd.run:
+    - name: "systemctl reset-failed {{ unit_prefix }}{{ uuid }}.service {{ unit_prefix }}{{ uuid }}.timer || true"
+    - onchanges:
+      - file: rclone_remove_files_{{ uuid }}
 {% endif %}
 {% endfor %}
 
@@ -106,9 +114,14 @@ rclone_remove_files_{{ uuid }}:
   'bwlimit': job.bwlimit,
   'fastlist': job.fastlist | to_bool,
   'extraargs': job.extraargs.split(),
-  'sendemail': job.sendemail | to_bool
+  'sendemail': job.sendemail | to_bool,
+  'timeout': job.timeout | int,
+  'summarylog': log_dir | path_join('jobs.log')
 } %}
-{% set label = (job.comment | default('', true) | replace('\n', ' ') | replace('%', '%%')) or job.uuid %}
+{# The label goes into a unit file: no line breaks, no backslash (line
+   continuation), and % is a specifier there. The RPC refuses those characters
+   already; this keeps a hand-edited config.xml harmless too. #}
+{% set label = (job.comment | default('', true) | regex_replace('[\\x00-\\x1f\\x7f\\\\]', ' ') | replace('%', '%%') | trim) or job.uuid %}
 
 rclone_job_file_{{ job.uuid }}:
   file.managed:
@@ -142,13 +155,11 @@ rclone_service_unit_{{ job.uuid }}:
     - context:
         uuid: "{{ job.uuid }}"
         label: {{ label | json }}
-        timeout: {{ job.timeout }}
+        timeout: {{ job.timeout | int }}
     - user: root
     - group: root
     - mode: 644
-    - require_in:
-      - cmd: rclone_systemctl_daemon_reload
-    - watch_in:
+    - onchanges_in:
       - cmd: rclone_systemctl_daemon_reload
 
 rclone_timer_unit_{{ job.uuid }}:
@@ -164,12 +175,11 @@ rclone_timer_unit_{{ job.uuid }}:
     - user: root
     - group: root
     - mode: 644
-    - require_in:
-      - cmd: rclone_systemctl_daemon_reload
-    - watch_in:
+    - onchanges_in:
       - cmd: rclone_systemctl_daemon_reload
 {% endfor %}
 
+# Runs only when a unit file was written or removed (onchanges_in above).
 rclone_systemctl_daemon_reload:
   cmd.run:
     - name: systemctl daemon-reload
