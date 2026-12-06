@@ -25,6 +25,28 @@ class OMVModuleRclone extends \OMV\Engine\Module\ServiceAbstract implements
         return gettext("rclone sync jobs");
     }
 
+    // A job's source is a path on a mounted file system.
+    public function deployAfter(): array
+    {
+        return ["fstab"];
+    }
+
+    /**
+     * Mark the module dirty when a changed shared folder is the source of
+     * a job: its job file carries the folder's full path.
+     */
+    final public function onSharedFolder($type, $path, $object)
+    {
+        $db = \OMV\Config\Database::getInstance();
+        if (TRUE === $db->exists("conf.service.rclone.job", [
+            "operator" => "stringEquals",
+            "arg0" => "sharedfolderref",
+            "arg1" => $object['uuid']
+        ])) {
+            $this->setDirty();
+        }
+    }
+
     public function bindListeners(\OMV\Engine\Notify\Dispatcher $dispatcher)
     {
         $dispatcher->addListener(
@@ -32,11 +54,10 @@ class OMVModuleRclone extends \OMV\Engine\Module\ServiceAbstract implements
             "org.openmediavault.conf.service.rclone.job",
             [$this, "setDirty"]
         );
-        // The job files carry the full path of the shared folder.
         $dispatcher->addListener(
             OMV_NOTIFY_MODIFY | OMV_NOTIFY_DELETE,
             "org.openmediavault.conf.system.sharedfolder",
-            [$this, "setDirty"]
+            [$this, "onSharedFolder"]
         );
     }
 }
