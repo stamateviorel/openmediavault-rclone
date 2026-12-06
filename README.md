@@ -1,6 +1,6 @@
 # openmediavault-rclone
 
-rclone sync jobs for OpenMediaVault 7: copy or mirror a shared folder to any
+rclone sync jobs for OpenMediaVault 8: copy or mirror a shared folder to any
 rclone remote (Google Drive, OneDrive, S3, SFTP, ...) on a schedule, and see
 in the web UI how every job went.
 
@@ -42,16 +42,37 @@ Safety rules built in:
   status file, parsed from the part of the log that run wrote.
 - Run now is refused while there are unapplied changes (the unit on disk
   would not match the job on screen).
-- Extra options cannot override the options the plugin sets (`--config`,
-  `--log-file`, `--bwlimit`, `--exclude-from`, ...).
+- Extra options cannot override the options the plugin sets or change what
+  the log says: the list (`--config`, `--bwlimit`, `--exclude-from`,
+  `--stats*`, `--log-*`, `--dump*`, `--rc*`, ...) is
+  `/usr/share/openmediavault/rclone/reserved-options.json`, read by both
+  the web UI and the runner; short options (`-nv`) are refused.
+- A run that passes the job's time limit is stopped and recorded as
+  failed; a run started right after boot waits up to 5 minutes for its
+  file system.
 - Removing the package stops and deletes its units; purging also removes its
   configuration and status. rclone.conf (remotes, tokens) is never touched.
 
 ## Building
 
 ```sh
-dpkg-buildpackage -us -uc -b      # in a debian:bookworm container
+./scripts/build-pot.sh            # after changing a string (needs gettext)
+dpkg-buildpackage -us -uc -b      # in a debian:trixie container
 apt install ./openmediavault-rclone_*_all.deb
 ```
+
+The OpenMediaVault 7 version is on branch `7.x`.
+
+## Tests
+
+```sh
+./tests/run-all.sh                # PHP/JSON/YAML/shell checks, runner tests
+sudo ./tests/run-all.sh           # on an OMV system: also the live RPC tests
+```
+
+`tests/test_runner.py` runs the runner end to end against a fake rclone
+(success, failure, stop, time limit, refused options, unmounted source).
+`tests/test-rpc.sh` creates throw-away disabled jobs, checks what the RPC
+accepts and refuses, and removes them again.
 
 License: GPL-3+.
