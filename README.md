@@ -63,6 +63,9 @@ apt install ./openmediavault-rclone_*_all.deb
 
 The OpenMediaVault 7 version is on branch `7.x`.
 
+Contributing it to openmediavault: `docs/upstream-pr.md` and
+`scripts/export-upstream.sh`.
+
 ## Tests
 
 ```sh
